@@ -69,18 +69,17 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
           <div className="waiting-panel" role="tabpanel" id={`${id}-panel-${activeTab}`} aria-labelledby={`${id}-tab-${activeTab}`} tabIndex={0}>
             {activeTab === 'participants' && (
               <table className="waiting-members">
-                <thead><tr><th scope="col">参加者</th><th scope="col">状態</th></tr></thead>
+                <thead><tr><th scope="col">参加者</th></tr></thead>
                 <tbody>{room.members.map((member) => (
                   <tr key={member.id} data-own={member.id === room.ownMemberId ? 'true' : undefined}>
                     <td className="waiting-member-name"><strong>{member.name}</strong>{member.id === room.ownMemberId && <span className="waiting-member-badge">あなた</span>}{member.isHost && <span className="waiting-member-badge">主催者</span>}</td>
-                    <td><span className="waiting-member-status">参加済み</span></td>
                   </tr>
                 ))}</tbody>
               </table>
             )}
             {activeTab === 'candidates' && (
               <section aria-label="候補一覧">
-                <h2>候補一覧 <span>{room.candidates.length}人</span></h2>
+                <h2>候補一覧 <span>{room.candidates.length} 件</span></h2>
                 <ol className="waiting-candidates">{room.candidates.map((candidate, index) => (
                   <li className="waiting-candidate" key={candidate.id}><span>{String(index + 1).padStart(3, '0')}</span><strong>{candidate.name}</strong></li>
                 ))}</ol>
@@ -93,11 +92,11 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
             )}
           </div>
         </div>
-        <p className="waiting-summary">参加者 {room.members.length}人 · 候補 {room.candidates.length}人 · 各チーム {room.teamSize}人 · 必要数 {required}人</p>
+        <p className="waiting-summary">参加者 {room.members.length}人 · 候補 {room.candidates.length}件 · 各チーム {room.teamSize} 件まで指名可能</p>
         <footer className="waiting-actions">
           <div className="waiting-readiness" aria-live="polite">
             {room.members.length < 2 && <p>あと1チーム以上の参加を待っています</p>}
-            {shortage > 0 && <p>開始には候補があと{shortage}人必要です（必要{required}人／現在{room.candidates.length}人）。</p>}
+            {shortage > 0 && <p>開始には候補があと{shortage}件必要です（必要{required}人／現在{room.candidates.length}人）。</p>}
             {!own?.isHost && <p>主催者の開始を待っています</p>}
             {own?.isHost && ready && <p>参加者が揃ったら開始できます</p>}
             {syncStatus !== 'synced' && <p>接続の復旧を待っています</p>}
