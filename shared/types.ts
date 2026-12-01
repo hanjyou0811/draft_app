@@ -30,6 +30,8 @@ export interface Outcome extends RoundKey {
 }
 
 export interface Room {
+  /** Server-only invitation verifier. Never included in RoomView. */
+  readonly invitation?: { readonly nonce: string; readonly keyHash: string };
   readonly topic?: string;
   readonly id: string;
   readonly status: RoomStatus;
@@ -93,4 +95,18 @@ export interface RoomView {
 export interface Credentials {
   readonly roomId: string;
   readonly token: string;
+}
+
+/** Reusable topic visible to the caller; never includes the owner credential/hash. */
+export interface SavedTopic {
+  readonly id: string;
+  readonly title: string;
+  readonly candidates: readonly string[];
+  readonly isPublic: boolean;
+  readonly createdAt: string;
+  readonly isOwner: boolean;
+}
+
+export interface InvitationLink {
+  readonly inviteKey: string;
 }

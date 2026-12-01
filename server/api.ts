@@ -87,21 +87,47 @@ export async function routeApi(
   service: DraftService,
   pathname: string,
 ): Promise<boolean> {
+  const suppliedOwner = request.headers['x-topic-owner'];
+  if (suppliedOwner !== undefined && typeof suppliedOwner !== 'string') throw new ServiceError('INVALID_TOPIC_OWNER');
+  if (pathname === '/api/topics' && request.method === 'GET') {
+    sendJson(response, 200, await service.listTopics(suppliedOwner));
+    return true;
+  }
+  if (pathname === '/api/topics' && request.method === 'POST') {
+    const body = await readJson(request);
+    if (body.isPublic !== undefined && typeof body.isPublic !== 'boolean') throw new ServiceError('INVALID_TOPIC');
+    sendJson(response, 201, await service.createTopic({ title: requireString(body, 'title'), names: requireString(body, 'names'), ...(body.isPublic === undefined ? {} : { isPublic: body.isPublic as boolean }) }, suppliedOwner));
+    return true;
+  }
   if (request.method === 'POST' && pathname === '/api/rooms') {
     const body = await readJson(request);
     const credentials = await service.createRoom({
       name: requireString(body, 'name'),
-      names: requireString(body, 'names'),
-      ...(body.topic === undefined ? {} : { topic: requireString(body, 'topic') }),
+      ...(body.topicId !== undefined ? { topicId: requireString(body, 'topicId') } : { names: requireString(body, 'names'), ...(body.topic === undefined ? {} : { topic: requireString(body, 'topic') }) }),
       teamSize: requireNumber(body, 'teamSize'),
-    });
+    }, suppliedOwner);
     sendJson(response, 201, credentials);
+    return true;
+  }
+
+  if (request.method === 'POST' && (pathname === '/api/invitations/resolve' || pathname === '/api/invitations/join')) {
+    const body = await readJson(request);
+    const inviteKey = typeof body.inviteKey === 'string' ? body.inviteKey : '';
+    if (pathname.endsWith('/resolve')) sendJson(response, 200, await service.getInvitationInfo(inviteKey));
+    else sendJson(response, 201, await service.joinInvitation(inviteKey, { name: requireString(body, 'name') }));
+    return true;
+  }
+
+  const invitationMatch = /^\/api\/rooms\/([^/]+)\/invitation$/u.exec(pathname);
+  if (invitationMatch && (request.method === 'GET' || request.method === 'POST')) {
+    const credentials = { roomId: roomIdFrom(invitationMatch), token: bearerToken(request) };
+    sendJson(response, 200, await (request.method === 'GET' ? service.getInvitation(credentials) : service.rotateInvitation(credentials)));
     return true;
   }
 
   const infoMatch = /^\/api\/rooms\/([^/]+)\/info$/u.exec(pathname);
   if (request.method === 'GET' && infoMatch !== null) {
-    sendJson(response, 200, await service.getInfo(roomIdFrom(infoMatch)));
+    sendJson(response, 200, await service.getInfo(roomIdFrom(infoMatch), typeof request.headers['x-invite-key'] === 'string' ? request.headers['x-invite-key'] : undefined));
     return true;
   }
 
@@ -111,6 +137,7 @@ export async function routeApi(
     const roomId = roomIdFrom(joinMatch);
     sendJson(response, 201, await service.joinRoom(roomId, {
       name: requireString(body, 'name'),
+      ...(body.inviteKey === undefined ? {} : { inviteKey: typeof body.inviteKey === 'string' ? body.inviteKey : '' }),
     }));
     return true;
   }

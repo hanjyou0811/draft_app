@@ -4,7 +4,9 @@
 
 ## 1. Supabaseのテーブルを作る
 
-専用プロジェクト `bcvanvhqvodibxfeufqk` のSQL Editorで、`supabase/migrations/20260911000000_draft_rooms.sql` を一度実行します。
+専用プロジェクト `bcvanvhqvodibxfeufqk` のSQL Editorで、`supabase/migrations/20260911000000_draft_rooms.sql` を一度実行し、続けて `supabase/migrations/20261110000000_saved_topics.sql` を実行します。既存環境の更新では、後者のお題用マイグレーションだけをAPIの更新前に適用してください。
+
+お題は `draft_topics` に保存します。公開／非公開の初期値は非公開です。RLSを有効にし、匿名・一般ユーザーからのDBへの直接アクセスは許可しません。APIが作成者トークンのハッシュを確認し、公開のお題と作成者自身のお題だけを返します。今回のローカル作業では、本番DBへのSQL適用やデプロイは行いません。
 
 テーブルへのブラウザからの直接アクセスは禁止し、VercelのAPIだけが会議を読み書きします。Data APIが有効で、publicスキーマが公開対象になっている必要があります。
 
@@ -47,3 +49,7 @@ Git経由ならアプリを含むブランチをリモートへpushしてVercel�
 公開後は別々のブラウザで会議作成、招待URLの直接アクセス、参加、同時指名、重複抽選、再指名、完成、再読み込みによる復帰を確認してください。
 
 ローカル検証: `npm test`、`npm run typecheck`、`npm run build`、`npm run test:e2e`。SupabaseアダプターのテストはHTTP応答の代替を使用します。実プロジェクトでのSQL適用と疎通は別途必要です。
+
+## 専用招待リンクへの更新
+
+招待方式の変更は既存ルームのJSONBに招待用nonce/ハッシュを追加するため、追加のDBマイグレーションや環境変数は不要です。既存の参加者認証は維持されます。主催者が待機室の招待タブを開くと、旧ルームにも招待情報が追加されます。`vercel.json` の `/invite/:path*` → `/index.html` の転送も合わせて更新してください。旧ルームURLからの新規参加は拒否するため、主催者から新しい招待リンクを共有してください。
