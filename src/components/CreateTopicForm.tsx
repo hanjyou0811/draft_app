@@ -55,7 +55,7 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange }: {
           if (source) setTitle(current => current.trim() ? current : source.title);
           setCopyNotice(source
             ? `お題「${source.title}」の候補 ${candidates.length}件をコピーしました。`
-            : `${sources.length}件のお題の${mode === 'union' ? '和集合' : '積集合'}から候補 ${candidates.length}件をコピーしました。`);
+            : `${sources.length}件のお題の${mode === 'union' ? 'すべての候補' : '共通する候補'}から候補 ${candidates.length}件をコピーしました。`);
           setError(undefined);
           namesRef.current?.focus();
         }} />
