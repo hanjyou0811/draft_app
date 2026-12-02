@@ -162,3 +162,9 @@ body:has(.creation-dialog[open]) { overflow: hidden; }
 .topic-copy > .topic-text-button { text-align: left; font-size: 13px; }
 .topic-copy__picker { display: grid; gap: 12px; margin-top: 12px; min-width: 0; }
 .topic-copy__notice { margin: 0; color: #18794e; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+
+.topic-copy__sources legend, .topic-copy__modes legend { margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+.topic-copy__list { max-height: 240px; overflow-y: auto; padding: 4px; border: 1px solid #d5ccbc; border-radius: 4px; background: #fff; }
+.topic-copy__option { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 6px; cursor: pointer; font-size: 13px; }
+.topic-copy__option input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; padding: 0; accent-color: #171717; box-shadow: none; }
+.topic-copy__option span { min-width: 0; overflow-wrap: anywhere; }
