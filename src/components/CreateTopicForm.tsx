@@ -49,10 +49,13 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange }: {
   return (
     <form onSubmit={event => void submit(event)}>
       <fieldset className="creation-fields" disabled={busy}>
-        <PublicTopicCopy onCopy={source => {
-          setNames(source.candidates.join('\n'));
-          setTitle(current => current.trim() ? current : source.title);
-          setCopyNotice(`お題「${source.title}」の候補  ${source.candidates.length}件をコピーしました。`);
+        <PublicTopicCopy onCopy={({ sources, candidates, mode }) => {
+          setNames(candidates.join('\n'));
+          const source = sources.length === 1 ? sources[0] : undefined;
+          if (source) setTitle(current => current.trim() ? current : source.title);
+          setCopyNotice(source
+            ? `お題「${source.title}」の候補 ${candidates.length}件をコピーしました。`
+            : `${sources.length}件のお題の${mode === 'union' ? 'すべての候補' : '共通する候補'}から候補 ${candidates.length}件をコピーしました。`);
           setError(undefined);
           namesRef.current?.focus();
         }} />

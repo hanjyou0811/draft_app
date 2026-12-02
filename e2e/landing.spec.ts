@@ -126,9 +126,9 @@ test('公開のお題の候補を編集して別の非公開お題として保�
   await page.getByLabel('お題名').fill(newTitle);
   await page.getByLabel('候補の名前').fill('入力中の候補');
   await page.getByRole('button', { name: '公開のお題からコピー', exact: true }).click();
-  await page.getByLabel('コピー元のお題').selectOption(source.id);
+  await page.getByRole('checkbox', { name: sourceTitle, exact: true }).check();
   await expect(page.getByLabel('候補の名前')).toHaveValue('入力中の候補');
-  await expect(page.getByLabel('コピー元のお題').getByRole('option', { name: privateTitle, exact: true })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: privateTitle, exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: '候補をコピー', exact: true }).click();
   await expect(page.getByLabel('候補の名前')).toHaveValue('青木\n伊藤\n上田');
   await expect(page.getByLabel('候補の名前')).toBeFocused();
@@ -164,4 +164,62 @@ test('コピー元の読み込み失敗を再試行でき、公開のお題が�
   await page.getByLabel('お題名').fill('手入力のお題');
   await page.getByLabel('候補の名前').fill('候補 A\n候補 B');
   await expect(page.getByRole('button', { name: 'お題を保存', exact: true })).toBeEnabled();
+});
+
+
+test('複数お題の和集合・積集合を明示操作でコピーし、空の積集合では入力を保持する', async ({ page, request }) => {
+  const prefix = crypto.randomUUID();
+  const owner = crypto.randomUUID() + crypto.randomUUID();
+  for (const [title, names] of [['A', 'りんご\nみかん'], ['B', 'みかん\nぶどう'], ['C', '梨']]) {
+    const response = await request.post('/api/topics', { headers: { 'x-topic-owner': owner }, data: { title: prefix + title, names, isPublic: true } });
+    expect(response.status()).toBe(201);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'お題作成', exact: true }).click();
+  await page.getByLabel('候補の名前').fill('入力中');
+  await page.getByRole('button', { name: '公開のお題からコピー', exact: true }).click();
+  const copy = page.getByRole('button', { name: '候補をコピー', exact: true });
+  await expect(copy).toBeDisabled();
+  const choices = page.getByRole('checkbox', { name: new RegExp(prefix + '[AB]$') });
+  const firstTitle = await choices.first().evaluate(input => input.closest('label')?.textContent?.trim());
+  await choices.last().check();
+  await choices.first().focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByLabel('候補の名前')).toHaveValue('入力中');
+  await copy.click();
+  await expect(page.getByLabel('候補の名前')).toHaveValue(firstTitle === prefix + 'A' ? 'りんご\nみかん\nぶどう' : 'みかん\nぶどう\nりんご');
+  await expect(page.getByLabel('お題名')).toHaveValue('');
+  await expect(page.getByLabel('公開する')).not.toBeChecked();
+  await page.getByRole('radio', { name: '積集合', exact: true }).check();
+  await copy.click();
+  await expect(page.getByLabel('候補の名前')).toHaveValue('みかん');
+  await page.getByRole('checkbox', { name: prefix + 'C', exact: true }).check();
+  await expect(page.getByText('選択したお題に共通する候補はありません。')).toBeVisible();
+  await expect(copy).toBeDisabled();
+  await expect(page.getByLabel('候補の名前')).toHaveValue('みかん');
+  await page.getByRole('checkbox', { name: prefix + 'B', exact: true }).uncheck();
+  await page.getByRole('checkbox', { name: prefix + 'C', exact: true }).uncheck();
+  await copy.click();
+  await expect(page.getByLabel('お題名')).toHaveValue(prefix + 'A');
+  await expect(page.getByLabel('候補の名前')).toHaveValue('りんご\nみかん');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('500件を超える和集合は案内を表示し、切り捨てず編集できる', async ({ page, request }) => {
+  const prefix = crypto.randomUUID();
+  for (const [title, names] of [['many', Array.from({ length: 500 }, (_, i) => `候補${i}`).join('\n')], ['extra', '追加候補']]) {
+    const response = await request.post('/api/topics', { headers: { 'x-topic-owner': crypto.randomUUID() + crypto.randomUUID() }, data: { title: prefix + title, names, isPublic: true } });
+    expect(response.status()).toBe(201);
+  }
+  await page.goto('/');
+  await page.getByRole('button', { name: 'お題作成', exact: true }).click();
+  await page.getByRole('button', { name: '公開のお題からコピー', exact: true }).click();
+  await page.getByRole('checkbox', { name: prefix + 'many', exact: true }).check();
+  await page.getByRole('checkbox', { name: prefix + 'extra', exact: true }).check();
+  await expect(page.getByText('候補が500件を超えています。コピー後、保存する前に500件以下に減らしてください。')).toBeVisible();
+  await page.getByRole('button', { name: '候補をコピー', exact: true }).click();
+  expect((await page.getByLabel('候補の名前').inputValue()).split('\n')).toHaveLength(501);
+  await page.getByLabel('候補の名前').fill('編集した候補');
+  await expect(page.getByLabel('候補の名前')).toHaveValue('編集した候補');
 });
