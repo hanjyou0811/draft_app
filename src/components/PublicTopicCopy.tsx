@@ -59,8 +59,8 @@ export function PublicTopicCopy({ onCopy }: { readonly onCopy: (result: TopicCop
             </fieldset>
             <fieldset className="topic-copy__modes" aria-describedby="topic-copy-mode-help">
               <legend>候補の組み合わせ方</legend>
-              <label className="topic-copy__option"><input type="radio" name="topic-copy-mode" value="union" checked={mode === 'union'} onChange={() => setMode('union')} /><span>和集合</span></label>
-              <label className="topic-copy__option"><input type="radio" name="topic-copy-mode" value="intersection" checked={mode === 'intersection'} onChange={() => setMode('intersection')} /><span>積集合</span></label>
+              <label className="topic-copy__option"><input type="radio" name="topic-copy-mode" value="union" checked={mode === 'union'} onChange={() => setMode('union')} /><span>すべての候補</span></label>
+              <label className="topic-copy__option"><input type="radio" name="topic-copy-mode" value="intersection" checked={mode === 'intersection'} onChange={() => setMode('intersection')} /><span>共通する候補</span></label>
             </fieldset>
             <p id="topic-copy-mode-help" className="topic-help">{mode === 'union' ? 'いずれかのお題に含まれる候補をまとめます。' : 'すべてのお題に共通する候補をまとめます。'}同じ候補名は1件にまとめます。</p>
             <div role="status">
