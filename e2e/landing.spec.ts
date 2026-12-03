@@ -191,7 +191,7 @@ test('複数お題の和集合・積集合を明示操作でコピーし、空�
   await expect(page.getByLabel('候補の名前')).toHaveValue(firstTitle === prefix + 'A' ? 'りんご\nみかん\nぶどう' : 'みかん\nぶどう\nりんご');
   await expect(page.getByLabel('お題名')).toHaveValue('');
   await expect(page.getByLabel('公開する')).not.toBeChecked();
-  await page.getByRole('radio', { name: '積集合', exact: true }).check();
+  await page.getByRole('radio', { name: '共通する候補', exact: true }).check();
   await copy.click();
   await expect(page.getByLabel('候補の名前')).toHaveValue('みかん');
   await page.getByRole('checkbox', { name: prefix + 'C', exact: true }).check();
