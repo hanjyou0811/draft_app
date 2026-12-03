@@ -46,9 +46,6 @@ export function CreateRoom({ onCreated }: {
           event.preventDefault();
           if (!busy) setPanel(null);
         }}
-        onClick={(event) => {
-          if (event.target === event.currentTarget && !busy) setPanel(null);
-        }}
       >
         <div className="creation-dialog__content">
           <button type="button" className="creation-dialog__close" aria-label="閉じる" disabled={busy} onClick={() => setPanel(null)}>×</button>
