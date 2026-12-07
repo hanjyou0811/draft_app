@@ -49,7 +49,7 @@ export function CreateRoom({ onCreated }: {
       >
         <div className="creation-dialog__content">
           <button type="button" className="creation-dialog__close" aria-label="閉じる" disabled={busy} onClick={() => setPanel(null)}>×</button>
-          <p className="step-label">{panel === 'topic' ? 'まずは、お題から。' : 'みんなで、ドラフト。'}</p>
+          <p className="step-label">{panel === 'topic' ? 'CREATE TOPIC' : 'CREATE ROOM'}</p>
           <h2 id="create-title">{panel === 'topic' ? 'お題をつくる' : 'ドラフト会議をつくる'}</h2>
           {panel === 'topic' && <CreateTopicForm onSaved={topic => setSelectedTopicId(topic.id)} onUseTopic={topic => { setSelectedTopicId(topic.id); setPanel('room'); }} onBusyChange={setBusy} />}
           {panel === 'room' && <CreateRoomForm initialTopicId={selectedTopicId} onCreateTopic={() => setPanel('topic')} onCreated={onCreated} onBusyChange={setBusy} />}
