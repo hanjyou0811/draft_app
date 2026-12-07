@@ -11,7 +11,7 @@
   display: grid;
   place-items: center;
   padding: 72px 32px 112px;
-  background: #fff7e8;
+  background: #f1f4f4;
 }
 
 .draft-home__content {
@@ -25,15 +25,15 @@
   justify-content: center;
   margin: 0;
   padding: 0 20px;
-  color: #ff5c35;
+  color: #ff608d;
   font-family: "Dela Gothic One", sans-serif;
   font-size: clamp(76px, 20.5vw, 310px);
   font-weight: 400;
   line-height: 1.4;
   letter-spacing: -.09em;
-  -webkit-text-stroke: .045em #171717;
+  -webkit-text-stroke: .045em #000;
   paint-order: stroke fill;
-  filter: drop-shadow(10px 14px 0 #171717);
+  filter: drop-shadow(10px 14px 0 #000);
 }
 
 .draft-home__title span { display: inline-block; }
@@ -120,7 +120,7 @@ body:has(.creation-dialog[open]) { overflow: hidden; }
 @media (max-width: 600px) {
   .draft-home { padding: 56px 22px 104px; }
   .draft-home__content { gap: 42px; }
-  .draft-home__title { padding: 0; font-size: 21vw; filter: drop-shadow(5px 7px 0 #171717); }
+  .draft-home__title { padding: 0; font-size: 21vw; filter: drop-shadow(5px 7px 0 #000); }
   .draft-home__actions { gap: 12px; }
   .draft-home__button { min-height: 80px; padding: 18px 5px; border-width: 3px; font-size: clamp(17px, 5.4vw, 28px); box-shadow: 4px 6px 0 #171717; }
   .draft-home__button:hover { transform: translate(-2px, -2px); box-shadow: 6px 8px 0 #171717; }
