@@ -39,7 +39,7 @@ function ActiveRoom({ credentials }: { readonly credentials: Credentials }) {
     <>
       {controller.message && <div className="global-message" role="alert"><span>{controller.message}</span><button type="button" onClick={controller.clearMessage} aria-label="メッセージを閉じる">×</button></div>}
       {controller.room.status === 'waiting'
-        ? <WaitingRoom credentials={credentials} room={controller.room} syncStatus={controller.syncStatus} busy={controller.busy} onStart={() => void controller.start()} />
+        ? <WaitingRoom credentials={credentials} room={controller.room} syncStatus={controller.syncStatus} busy={controller.busy} onStart={() => void controller.start()} onAddCandidates={controller.addCandidates} />
         : <DraftRoom room={controller.room} syncStatus={controller.syncStatus} busy={controller.busy} onPick={(candidateId) => void controller.pick(candidateId)} />}
     </>
   );

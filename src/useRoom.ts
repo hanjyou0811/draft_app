@@ -13,6 +13,7 @@ interface RoomController {
   readonly terminalError?: string;
   readonly authenticationLost: boolean;
   start(): Promise<void>;
+  addCandidates(names: string, onAdded: () => void): Promise<void>;
   pick(candidateId: string): Promise<void>;
   clearMessage(): void;
 }
@@ -118,13 +119,16 @@ export function useRoom(credentials: Credentials): RoomController {
     if (mountedRef.current) reconnectRef.current();
   }, [applyRoom, credentials]);
 
-  const command = useCallback(async (action: () => Promise<RoomView>) => {
+  const command = useCallback(async (action: () => Promise<RoomView>, onSuccess?: () => void) => {
     if (syncStatus !== 'synced' || busy) return;
     setBusy(true);
     setMessage(undefined);
     try {
       const latest = await action();
-      if (mountedRef.current) applyRoom(latest);
+      if (mountedRef.current) {
+        applyRoom(latest);
+        onSuccess?.();
+      }
     } catch (error) {
       if (mountedRef.current) await recoverAfterError(error);
     } finally {
@@ -140,6 +144,7 @@ export function useRoom(credentials: Credentials): RoomController {
     ...(terminalError === undefined ? {} : { terminalError }),
     authenticationLost,
     start: () => command(() => api.startRoom(credentials)),
+    addCandidates: (names, onAdded) => command(() => api.addCandidates(credentials, names), onAdded),
     pick: (candidateId) => {
       const current = roomRef.current;
       return current === undefined

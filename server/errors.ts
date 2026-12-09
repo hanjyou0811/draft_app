@@ -34,6 +34,7 @@ const domainErrors: Record<DomainErrorCode, PublicError> = {
   ROOM_NOT_WAITING: { status: 409, message: 'この会議はすでに開始されています。' },
   ROOM_NOT_DRAFTING: { status: 409, message: '現在は指名を受け付けていません。' },
   MEMBER_NOT_FOUND: { status: 401, message: '認証情報が正しくありません。' },
+  CANDIDATE_EDIT_HOST_ONLY: { status: 403, message: '候補を追加できるのは主催者だけです。' },
   HOST_ONLY: { status: 400, message: '開始できるのは作成者だけです。' },
   TOO_FEW_MEMBERS: { status: 400, message: '開始するには2人以上必要です。' },
   NOT_ENOUGH_CANDIDATES: { status: 400, message: '全チーム分の候補が足りません。' },
