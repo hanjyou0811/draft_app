@@ -1,19 +1,30 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { SavedTopic } from '../../shared/types.js';
 import { api, ApiError } from '../api.js';
 import { Button } from './ui/Button.js';
+import { HelpButton } from './ui/HelpButton.js';
 import { PublicTopicCopy } from './PublicTopicCopy.js';
 
-export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange }: {
+export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange, copyOpen, onCopyOpenChange }: {
   readonly onSaved: (topic: SavedTopic) => void;
   readonly onUseTopic: (topic: SavedTopic) => void;
   readonly onBusyChange: (busy: boolean) => void;
+  readonly copyOpen: boolean;
+  readonly onCopyOpenChange: (open: boolean) => void;
 }) {
   const [title, setTitle] = useState('');
   const [names, setNames] = useState('');
   const [isPublic, setIsPublic] = useState(false);
   const namesRef = useRef<HTMLTextAreaElement>(null);
+  const copyCardRef = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef<'card' | 'names' | null>(null);
+  useLayoutEffect(() => {
+    if (copyOpen || returnFocus.current === null) return;
+    (returnFocus.current === 'names' ? namesRef : copyCardRef).current?.focus();
+    returnFocus.current = null;
+  }, [copyOpen]);
   const [copyNotice, setCopyNotice] = useState('');
+  const [copiedSourceCount, setCopiedSourceCount] = useState(0);
   const [saved, setSaved] = useState<SavedTopic>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -41,37 +52,62 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange }: {
     <div className="topic-saved">
       <p className="topic-saved__notice" role="status">お題を保存しました。</p>
       <p className="topic-saved__title">{saved.title}</p>
-      <p className="topic-help">候補 {saved.candidates.length}件 · {saved.isPublic ? '公開' : '非公開'}</p>
+      <p className="topic-help">候補 {saved.candidates.length}項目 · {saved.isPublic ? '公開' : '非公開'}</p>
       <Button onClick={() => onUseTopic(saved)}>このお題でルーム作成</Button>
     </div>
   );
 
   return (
-    <form onSubmit={event => void submit(event)}>
-      <fieldset className="creation-fields" disabled={busy}>
-        <PublicTopicCopy onCopy={({ sources, candidates, mode }) => {
-          setNames(candidates.join('\n'));
-          const source = sources.length === 1 ? sources[0] : undefined;
-          if (source) setTitle(current => current.trim() ? current : source.title);
-          setCopyNotice(source
-            ? `お題「${source.title}」の候補 ${candidates.length}件をコピーしました。`
-            : `${sources.length}件のお題の${mode === 'union' ? 'すべての候補' : '共通する候補'}から候補 ${candidates.length}件をコピーしました。`);
-          setError(undefined);
-          namesRef.current?.focus();
-        }} />
-        {copyNotice && <p className="topic-copy__notice" role="status">{copyNotice}</p>}
-        <label>お題名<input data-initial-focus value={title} onChange={event => setTitle(event.target.value)} placeholder="例：夏に食べたいものドラフト" maxLength={100} required aria-describedby="topic-name-note" /></label>
-        <p id="topic-name-note" className="topic-note">お題名は100文字まで。</p>
-        <label>候補の名前<textarea ref={namesRef} value={names} onChange={event => setNames(event.target.value)} placeholder={'1行に1つずつ入力\n例：そうめん\nかき氷'} rows={6} required aria-describedby="candidate-count" /></label>
-        <p id="candidate-count" className="field-note"><span>候補 {candidateCount}項目</span><span>最大500項目</span></p>
-        <div className="topic-visibility">
-          <label className="topic-visibility__label"><input type="checkbox" checked={isPublic} onChange={event => setIsPublic(event.target.checked)} aria-describedby="topic-visibility-note" />公開する</label>
-          <p id="topic-visibility-note">{isPublic ? 'このアプリを使う全員がお題を選べます。' : '非公開：作成したブラウザだけで選べます。'}</p>
-        </div>
-        <p className="topic-help">非公開のお題は、このブラウザの保存データを削除すると選べなくなります。</p>
-        {error && <p className="alert alert--error" role="alert">{error}</p>}
-        <Button disabled={busy} type="submit">{busy ? '保存中…' : 'お題を保存'}</Button>
-      </fieldset>
-    </form>
+    <div className="topic-slide-track">
+      <form className="topic-slide-form" inert={copyOpen} hidden={copyOpen} onSubmit={event => void submit(event)}>
+        <fieldset className="creation-fields" disabled={busy}>
+          <div>
+            <div className="field-help-row">
+              <label htmlFor="topic-name">お題名</label>
+              <HelpButton label="お題名のヘルプ">お題名は1〜100文字で入力してください。</HelpButton>
+            </div>
+            <input id="topic-name" data-initial-focus value={title} onChange={event => setTitle(event.target.value)} placeholder="例：夏に食べたいものドラフト" maxLength={100} required />
+          </div>
+          <div className="topic-copy-field">
+            <label id="topic-copy-label" htmlFor="topic-copy-card">お題コピー</label>
+            <button id="topic-copy-card" ref={copyCardRef} type="button" className="topic-copy-card" aria-labelledby="topic-copy-label topic-copy-value" aria-controls="topic-copy-picker" onClick={() => {
+              returnFocus.current = 'card';
+              onCopyOpenChange(true);
+            }}>
+              <span id="topic-copy-value">{copiedSourceCount > 0 ? `${copiedSourceCount}件 ` : '未選択'}</span>
+              <span className="topic-copy-card__chevron" aria-hidden="true" />
+            </button>
+          </div>
+          {copyNotice && <p className="topic-copy__notice" role="status">{copyNotice}</p>}
+          <div>
+            <div className="field-help-row">
+              <label htmlFor="topic-candidates">候補の名前</label>
+              <HelpButton label="候補の名前のヘルプ">1行に1つずつ、最大500項目まで入力できます。</HelpButton>
+            </div>
+            <textarea id="topic-candidates" ref={namesRef} value={names} onChange={event => setNames(event.target.value)} placeholder={'例：そうめん\nかき氷'} rows={6} required aria-describedby="candidate-count" />
+            <p id="candidate-count" className="topic-help">候補 {candidateCount}項目</p>
+            {candidateCount > 500 && <p className="topic-help" role="status">候補を500項目以下に減らしてください。</p>}
+          </div>
+          <div className="topic-visibility field-help-row">
+            <label className="topic-visibility__label"><input type="checkbox" checked={isPublic} onChange={event => setIsPublic(event.target.checked)} />公開する</label>
+            <HelpButton label="公開設定のヘルプ">
+              <p>公開すると、このアプリを使う全員がお題を選べます。</p>
+              <p>非公開のお題は作成したブラウザだけで選べます。このブラウザの保存データを削除すると選べなくなります。</p>
+            </HelpButton>
+          </div>
+          {error && <p className="alert alert--error" role="alert">{error}</p>}
+          <Button disabled={busy} type="submit">{busy ? '保存中…' : 'お題を保存'}</Button>
+        </fieldset>
+      </form>
+      <PublicTopicCopy open={copyOpen} onCopy={({ sources, candidates }) => {
+        setNames(candidates.join('\n'));
+        setCopiedSourceCount(sources.length);
+        const source = sources.length === 1 ? sources[0] : undefined;
+        setCopyNotice(`${candidates.length}項目をコピーしました。`);
+        setError(undefined);
+        returnFocus.current = 'names';
+        onCopyOpenChange(false);
+      }} />
+    </div>
   );
 }

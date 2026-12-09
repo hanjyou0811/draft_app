@@ -217,7 +217,6 @@ footer { height: 54px; padding: 0 max(24px, calc((100vw - 1180px) / 2)); display
 }
 
 /* Optional meeting topic shared by invitation, waiting and draft screens. */
-.topic-note { margin: -12px 0 0; font-size: 12px; color: var(--muted); }
 .room-topic { margin: 0 0 20px; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .room-topic > span { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; letter-spacing: .12em; }
 .stage-spotlight .stage-topic { max-width: 900px; margin: 0 auto 28px; color: #afe5ff; font-size: clamp(18px, 2vw, 24px); }
