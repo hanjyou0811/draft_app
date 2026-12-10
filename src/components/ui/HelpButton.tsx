@@ -5,7 +5,7 @@ export function HelpButton({ label, children }: {
   readonly children: ReactNode;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(true);
 
   return (
     <>
@@ -13,11 +13,11 @@ export function HelpButton({ label, children }: {
         type="button"
         className="help-button"
         aria-label={label}
-        aria-expanded={open}
+        aria-expanded={!hidden}
         aria-controls={id}
-        onClick={() => setOpen(value => !value)}
+        onClick={() => setHidden(wasHidden => !wasHidden)}
       >?</button>
-      <div id={id} className="help-button__content" hidden={!open}>{children}</div>
+      <div id={id} className="help-button__content" hidden={hidden}>{children}</div>
     </>
   );
 }
