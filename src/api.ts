@@ -151,6 +151,10 @@ export const api = {
     `/api/rooms/${encodeURIComponent(roomId)}/start`,
     { method: 'POST', headers: authorization(token) },
   ),
+  addCandidates: ({ roomId, token }: Credentials, names: string) => request<RoomView>(
+    `/api/rooms/${encodeURIComponent(roomId)}/candidates`,
+    { method: 'POST', headers: authorization(token), body: JSON.stringify({ names }) },
+  ),
   submitPick: (
     { roomId, token }: Credentials,
     body: { candidateId: string; round: number; attempt: number },

@@ -30,6 +30,7 @@ export type DomainErrorCode =
   | 'ROOM_NOT_DRAFTING'
   | 'MEMBER_NOT_FOUND'
   | 'HOST_ONLY'
+  | 'CANDIDATE_EDIT_HOST_ONLY'
   | 'TOO_FEW_MEMBERS'
   | 'NOT_ENOUGH_CANDIDATES'
   | 'NOT_ELIGIBLE'
@@ -124,6 +125,39 @@ function recordedCandidateId(room: Room, memberId: string, roundKey: RoundKey): 
   )?.candidateId;
 }
 
+function validateCandidates(input: CreateRoomInput['candidates']): Candidate[] {
+  if (!Array.isArray(input) || input.length === 0) {
+    fail('INVALID_CANDIDATE_NAME', 'at least one candidate name is required');
+  }
+  if (input.length > 500) {
+    fail('TOO_MANY_CANDIDATES', 'candidate count must not exceed 500');
+  }
+
+  const candidates: Candidate[] = input.map((candidate) => ({
+    id: normalizedText(candidate.id, 'INVALID_CANDIDATE_ID', 'candidate id'),
+    name: normalizedText(candidate.name, 'INVALID_CANDIDATE_NAME', 'candidate name', 100),
+  }));
+  unique(candidates.map(({ id: candidateId }) => candidateId), 'DUPLICATE_CANDIDATE_ID', 'candidate id');
+  unique(candidates.map(({ name }) => name), 'DUPLICATE_CANDIDATE_NAME', 'candidate name');
+
+  return candidates;
+}
+
+export function addRoomCandidates(room: Room, memberId: string, additions: CreateRoomInput['candidates']): Room {
+  if (!room.members.some(member => member.id === memberId && member.isHost)) {
+    fail('CANDIDATE_EDIT_HOST_ONLY', 'only the host can add candidates');
+  }
+  if (room.status !== 'waiting') {
+    fail('ROOM_NOT_WAITING', 'candidates can only be added before the draft starts');
+  }
+  if (additions.length === 0) {
+    fail('INVALID_CANDIDATE_NAME', 'at least one new candidate name is required');
+  }
+
+  const candidates = validateCandidates([...room.candidates, ...additions]);
+  return { ...room, candidates, version: room.version + 1 };
+}
+
 export function createRoom(input: CreateRoomInput): Room {
   if (input.topic !== undefined && (typeof input.topic !== 'string' || input.topic.trim().length > 100)) {
     fail('INVALID_TOPIC', 'topic must be a string of at most 100 characters');
@@ -133,19 +167,7 @@ export function createRoom(input: CreateRoomInput): Room {
   if (!Number.isInteger(input.teamSize) || input.teamSize < 1 || input.teamSize > 50) {
     fail('INVALID_TEAM_SIZE', 'team size must be an integer between 1 and 50');
   }
-  if (!Array.isArray(input.candidates) || input.candidates.length === 0) {
-    fail('INVALID_CANDIDATE_NAME', 'at least one candidate name is required');
-  }
-  if (input.candidates.length > 500) {
-    fail('TOO_MANY_CANDIDATES', 'candidate count must not exceed 500');
-  }
-
-  const candidates: Candidate[] = input.candidates.map((candidate) => ({
-    id: normalizedText(candidate.id, 'INVALID_CANDIDATE_ID', 'candidate id'),
-    name: normalizedText(candidate.name, 'INVALID_CANDIDATE_NAME', 'candidate name', 100),
-  }));
-  unique(candidates.map(({ id: candidateId }) => candidateId), 'DUPLICATE_CANDIDATE_ID', 'candidate id');
-  unique(candidates.map(({ name }) => name), 'DUPLICATE_CANDIDATE_NAME', 'candidate name');
+  const candidates = validateCandidates(input.candidates);
 
   return {
     id,
