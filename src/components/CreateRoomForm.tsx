@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { Credentials, SavedTopic } from '../../shared/types.js';
 import { api, ApiError, canPersistCredentials, saveCredentials } from '../api.js';
 import { Button } from './ui/Button.js';
+import { HelpButton } from './ui/HelpButton.js';
 
 export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBusyChange }: {
   readonly initialTopicId: string;
@@ -58,23 +59,33 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
   return (
     <form onSubmit={event => void submit(event)}>
       <fieldset className="creation-fields" disabled={busy}>
-        <label>お題を選択<select value={topicId} onChange={event => setTopicId(event.target.value)} required disabled={loading || !!loadError || topics.length === 0} aria-describedby="topic-list-note">
+        <div>
+          <div className="field-help-row">
+            <label htmlFor="room-topic">お題を選択</label>
+            <HelpButton label="お題の選択のヘルプ">公開のお題と、このブラウザで作成した非公開のお題を選べます。</HelpButton>
+          </div>
+          <select id="room-topic" value={topicId} onChange={event => setTopicId(event.target.value)} required disabled={loading || !!loadError || topics.length === 0} aria-describedby={loading || loadError || topics.length === 0 ? 'topic-list-note' : undefined}>
           <option value="">{loading ? '読み込み中…' : 'お題を選んでください'}</option>
           {topics.map(topic => <option key={topic.id} value={topic.id}>{topic.title}</option>)}
-        </select></label>
-        <div id="topic-list-note">
+        </select>
+        </div>
+        {(loading || loadError || topics.length === 0) && <div id="topic-list-note">
           {loading ? <p className="topic-help" role="status">保存済みのお題を読み込んでいます…</p>
             : loadError ? <div className="topic-list-message"><p className="alert alert--error" role="alert">{loadError}</p><button type="button" className="topic-text-button" onClick={() => setRefresh(value => value + 1)}>再読み込み</button></div>
-            : topics.length === 0 ? <div className="topic-list-message"><p>選べるお題がまだありません。</p><button type="button" className="topic-text-button" onClick={onCreateTopic}>お題を作成する</button></div>
-            : <p className="topic-help">公開のお題と、このブラウザで作成した非公開のお題を選べます。</p>}
-        </div>
+            : <div className="topic-list-message"><p>選べるお題がまだありません。</p><button type="button" className="topic-text-button" onClick={onCreateTopic}>お題を作成する</button></div>}
+        </div>}
         {selectedTopic && !loading && !loadError && <section className="saved-topic-preview" aria-label="選択中のお題の候補">
-          <div className="saved-topic-preview__heading"><strong>候補 {selectedTopic.candidates.length}件</strong><span>{selectedTopic.isPublic ? '公開' : '非公開'}</span></div>
+          <div className="saved-topic-preview__heading"><strong>候補 {selectedTopic.candidates.length}項目</strong><span>{selectedTopic.isPublic ? '公開' : '非公開'}</span></div>
           <div className="saved-topic-preview__table"><table><caption className="visually-hidden">{selectedTopic.title}の候補</caption><thead><tr><th scope="col">No.</th><th scope="col">候補</th></tr></thead><tbody>{selectedTopic.candidates.map((candidate, index) => <tr key={index}><td>{index + 1}</td><td>{candidate}</td></tr>)}</tbody></table></div>
         </section>}
-        <label>表示名<input data-initial-focus value={name} onChange={event => setName(event.target.value)} placeholder="例：東京チーム" maxLength={30} required autoComplete="nickname" /></label>
-        <label>各チームの獲得人数<input value={teamSize} onChange={event => setTeamSize(event.target.value)} type="number" min="1" max="50" required /></label>
-        <p className="topic-help">参加人数 × 獲得人数以上の候補が必要です。</p>
+        <label>プレイヤー名<input data-initial-focus value={name} onChange={event => setName(event.target.value)} placeholder="例：山田太郎" maxLength={30} required autoComplete="nickname" /></label>
+        <div>
+          <div className="field-help-row">
+            <label htmlFor="room-team-size">各チームの獲得項目数</label>
+            <HelpButton label="各チームの獲得項目数のヘルプ">参加人数 × 獲得項目数以上の候補が必要です。</HelpButton>
+          </div>
+          <input id="room-team-size" value={teamSize} onChange={event => setTeamSize(event.target.value)} type="number" min="1" max="50" required />
+        </div>
         {error && <p className="alert alert--error" role="alert">{error}</p>}
         <Button disabled={busy || loading || !!loadError || !selectedTopic} type="submit">{busy ? '作成中…' : '会議を作成'}</Button>
       </fieldset>

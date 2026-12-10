@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { Credentials } from '../../shared/types.js';
 import { CreateTopicForm } from './CreateTopicForm.js';
@@ -9,6 +9,9 @@ export function CreateRoom({ onCreated }: {
   readonly onCreated: (credentials: Credentials, persisted: boolean) => void;
 }) {
   const [panel, setPanel] = useState<'topic' | 'room' | null>(null);
+  const [topicSlide, setTopicSlide] = useState<'copy' | 'back' | null>(null);
+  const copyOpen = panel === 'topic' && topicSlide === 'copy';
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selectedTopicId, setSelectedTopicId] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,6 +26,22 @@ export function CreateRoom({ onCreated }: {
     if (!dialog.open) dialog.showModal();
     dialog.querySelector<HTMLInputElement>('[data-initial-focus]')?.focus();
   }, [panel]);
+
+  useLayoutEffect(() => {
+    if (!copyOpen) return;
+    headingRef.current?.focus();
+    if (dialogRef.current) dialogRef.current.scrollTop = 0;
+  }, [copyOpen]);
+
+  function closeOrGoBack() {
+    if (busy) return;
+    if (copyOpen) {
+      setTopicSlide('back');
+    } else {
+      setTopicSlide(null);
+      setPanel(null);
+    }
+  }
 
   return (
     <main className="draft-home">
@@ -44,14 +63,19 @@ export function CreateRoom({ onCreated }: {
         aria-labelledby="create-title"
         onCancel={(event) => {
           event.preventDefault();
-          if (!busy) setPanel(null);
+          closeOrGoBack();
         }}
       >
         <div className="creation-dialog__content">
-          <button type="button" className="creation-dialog__close" aria-label="閉じる" disabled={busy} onClick={() => setPanel(null)}>×</button>
-          <p className="step-label">{panel === 'topic' ? 'CREATE TOPIC' : 'CREATE ROOM'}</p>
-          <h2 id="create-title">{panel === 'topic' ? 'お題をつくる' : 'ドラフト会議をつくる'}</h2>
-          {panel === 'topic' && <CreateTopicForm onSaved={topic => setSelectedTopicId(topic.id)} onUseTopic={topic => { setSelectedTopicId(topic.id); setPanel('room'); }} onBusyChange={setBusy} />}
+          {!copyOpen && <button type="button" className="creation-dialog__close" aria-label="閉じる" disabled={busy} onClick={closeOrGoBack}>×</button>}
+          <div className="creation-dialog__view" data-topic-slide={panel === 'topic' ? topicSlide : undefined}>
+            {!copyOpen && <p className="step-label">{panel === 'topic' ? 'CREATE TOPIC' : 'CREATE ROOM'}</p>}
+            <div className={copyOpen ? 'creation-dialog__back-heading' : undefined}>
+              {copyOpen && <button type="button" className="creation-dialog__close creation-dialog__close--back" aria-label="お題作成に戻る" onClick={closeOrGoBack}><span className="creation-dialog__back-symbol" aria-hidden="true">«</span></button>}
+              <h2 ref={headingRef} id="create-title" tabIndex={-1}>{copyOpen ? 'お題コピー' : panel === 'topic' ? 'お題をつくる' : 'ドラフト会議をつくる'}</h2>
+            </div>
+            {panel === 'topic' && <CreateTopicForm copyOpen={copyOpen} onCopyOpenChange={open => setTopicSlide(open ? 'copy' : 'back')} onSaved={topic => setSelectedTopicId(topic.id)} onUseTopic={topic => { setSelectedTopicId(topic.id); setTopicSlide(null); setPanel('room'); }} onBusyChange={setBusy} />}
+          </div>
           {panel === 'room' && <CreateRoomForm initialTopicId={selectedTopicId} onCreateTopic={() => setPanel('topic')} onCreated={onCreated} onBusyChange={setBusy} />}
         </div>
       </dialog>

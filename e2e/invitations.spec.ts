@@ -35,7 +35,7 @@ test('ルームURLだけでは参加できず、招待リンクの参加後は�
     expect(inviteReads).toBeGreaterThan(0);
     await guest.goto(inviteUrl);
     await expect(guest.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
-    await guest.getByLabel('表示名').fill('招待された人');
+    await guest.getByLabel('プレイヤー名', { exact: true }).fill('招待された人');
     await guest.getByRole('button', { name: '参加する', exact: true }).click();
     await expect(guest).toHaveURL(roomUrl);
     await expect(guest.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
@@ -64,7 +64,7 @@ test('再発行で古い招待は無効になり、参加済みの人はその�
   try {
     const joined = await joinedContext.newPage();
     await joined.goto(oldUrl);
-    await joined.getByLabel('表示名').fill('参加済み');
+    await joined.getByLabel('プレイヤー名', { exact: true }).fill('参加済み');
     await joined.getByRole('button', { name: '参加する', exact: true }).click();
     await expect(joined).toHaveURL(roomUrl);
     await host.getByRole('button', { name: '招待リンクを再発行', exact: true }).click();
@@ -80,7 +80,7 @@ test('再発行で古い招待は無効になり、参加済みの人はその�
     await joined.reload();
     await expect(joined.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
     await newcomer.goto(newUrl);
-    await newcomer.getByLabel('表示名').fill('新しい招待');
+    await newcomer.getByLabel('プレイヤー名', { exact: true }).fill('新しい招待');
     await newcomer.getByRole('button', { name: '参加する', exact: true }).click();
     await expect(newcomer).toHaveURL(roomUrl);
     await expect(newcomer.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
