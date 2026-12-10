@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import type { Credentials } from '../../shared/types.js';
 import { api, ApiError, canPersistCredentials, saveCredentials, readCredentialState, type InvitationInfo } from '../api.js';
-import { Button } from './ui/Button.js';
+import { RoomLoading } from './RoomLoading.js';
 
 export function JoinRoom({ inviteKey, onJoined }: {
   readonly inviteKey: string;
@@ -49,20 +49,19 @@ export function JoinRoom({ inviteKey, onJoined }: {
   };
 
   if (error && info === undefined) return <main className="center-card"><section className="paper-card"><h1>招待リンクを確認</h1><p className="alert alert--error" role="alert">{error}</p><a href="/">新しい会議を作る</a></section></main>;
-  if (info === undefined) return <main className="loading" role="status">会議を確認しています…</main>;
+  if (info === undefined) return <RoomLoading message="会議を確認しています…" />;
   if (info.status !== 'waiting') return <main className="center-card"><section className="paper-card"><h1>この会議は開始済みです</h1><p>この端末には参加情報がありません。参加済みの端末から開いてください。</p><a href="/">新しい会議を作る</a></section></main>;
 
   return (
     <main className="center-card">
-      <section className="paper-card join-card">
-        <p className="step-label">INVITATION</p>
-        <h1>ドラフト会議に参加</h1>
+      <section className="paper-card join-card" aria-labelledby="join-title">
+        <h1 id="join-title">ドラフト会議に参加</h1>
         {info.topic && <p className="room-topic"><span>お題</span>{info.topic}</p>}
-        <p>{info.participantCount}チームが待機中です。あなたのチーム名を入力してください。</p>
+        <p>{info.participantCount}チームが待機中です。</p>
         <form onSubmit={(event) => void submit(event)}>
           <label>プレイヤー名<input value={name} onChange={(event) => setName(event.target.value)} maxLength={30} required autoComplete="nickname" /></label>
           {error && <p className="alert alert--error" role="alert">{error}</p>}
-          <Button disabled={busy} type="submit">{busy ? '参加中…' : '参加する'}</Button>
+          <button className="room-primary-button" disabled={busy} type="submit">{busy ? '参加中…' : '参加する'}</button>
         </form>
       </section>
     </main>

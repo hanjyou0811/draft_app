@@ -1,6 +1,5 @@
 :root {
   color: #171717;
-  background: #fff7e8;
   font-family: "Arial Black", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
   font-synthesis: none;
   line-height: 1.65;
@@ -8,7 +7,8 @@
   --on-surface-soft: #3a3a3a;
   --accent: #ff5c35;
   --primary: #1b63ff;
-  --surface: #fff7e8;
+  --surface: #f1f4f4;
+  --brand-color: #ff608d;
   --surface-container: #fffdf8;
   --line: #171717;
   --muted: #5d5a54;
@@ -28,13 +28,13 @@ button:disabled { cursor: not-allowed; }
 a { color: var(--primary); font-weight: 700; text-underline-offset: .2em; }
 
 .app-shell { min-height: 100vh; overflow: hidden; position: relative; }
+.app-shell:has(> .site-header):not(:has(.room-workspace)) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
 
 
-.site-header { height: 82px; padding: 0 max(24px, calc((100vw - 1180px) / 2)); display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid var(--line); }
-.site-header > p { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
-.brand { color: var(--on-surface); display: flex; gap: 10px; align-items: center; font-family: "Arial", sans-serif; font-size: 13px; letter-spacing: .18em; line-height: 1.05; text-decoration: none; }
-.brand strong { color: var(--accent); font-size: 18px; }
-.brand-mark { display: block; width: 44px; height: 44px; flex: 0 0 auto; }
 
 .landing { width: min(1180px, calc(100% - 48px)); min-height: calc(100vh - 130px); margin: auto; padding: 70px 0 80px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 56px; align-items: center; }
 .hero { position: relative; padding: 40px 0; }
@@ -69,11 +69,15 @@ input:focus, textarea:focus { border-color: var(--primary); box-shadow: 4px 4px 
 .secondary-button, .nb-button--secondary { padding: 11px 20px; color: var(--on-surface); background: var(--blue); box-shadow: 5px 5px 0 var(--line); }
 .secondary-button:hover { color: white; background: var(--on-surface); }
 
-.center-card { min-height: calc(100vh - 130px); padding: 70px 24px; display: grid; place-items: start center; }
+.center-card { flex: 1; min-width: 0; padding: clamp(24px, 7vh, 70px) 24px; display: grid; place-items: start center; }
 .center-card .paper-card { width: min(520px, 100%); }
+.paper-card.join-card { border: 3px solid var(--line); border-radius: 16px; }
+.join-card h1 { font-family: "Dela Gothic One", sans-serif; font-size: clamp(21px, 4vw, 28px); font-weight: 400; }
 .join-card > p { color: var(--muted); }
-.loading { min-height: calc(100vh - 130px); display: grid; place-content: center; gap: 14px; color: var(--muted); font-weight: 700; text-align: center; }
-.ball-loader { width: 32px; height: 32px; margin: auto; border: 3px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+.join-card .room-topic { color: var(--on-surface); }
+.join-card .room-primary-button { width: 100%; min-width: 0; }
+.loading { flex: 1; display: grid; place-content: center; gap: 14px; padding: 24px; color: var(--muted); font-weight: 700; text-align: center; }
+.ball-loader { width: 32px; height: 32px; margin: auto; border: 3px solid var(--brand-color); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 
 .room-layout { width: min(1180px, calc(100% - 48px)); min-height: calc(100vh - 130px); margin: auto; padding: 54px 0 90px; display: grid; gap: 24px; }
@@ -188,7 +192,6 @@ footer { height: 54px; padding: 0 max(24px, calc((100vw - 1180px) / 2)); display
 @keyframes surface-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
 @media (max-width: 800px) {
-  .site-header { height: 66px; padding-inline: 18px; }.site-header > p { display: none; }
   .landing { width: min(100% - 32px, 600px); padding: 42px 0 60px; display: block; }
   .hero { padding-bottom: 44px; }.hero h1 { font-size: clamp(38px, 11vw, 58px); }.hero__copy { font-size: 14px; }.diamond { display: none; }
   .room-layout { width: calc(100% - 28px); padding: 34px 0 65px; }
@@ -201,7 +204,7 @@ footer { height: 54px; padding: 0 max(24px, calc((100vw - 1180px) / 2)); display
 @media (max-width: 460px) {
   .landing { width: calc(100% - 24px); padding-top: 16px; }.hero { padding-inline: 18px; }.hero h1 { font-size: clamp(28px, 8.4vw, 39px); } .hero-art { margin-top: 24px; } .hero-shape { width: 70px; height: 70px; font-size: 28px; } .hero-steps { gap: 8px; flex-wrap: wrap; }
   .paper-card { padding: 28px 20px; border-inline: 0; }.create-card::before { left: 20px; right: 20px; }
-  .center-card { padding: 38px 0; }.center-card .paper-card { width: 100%; }
+  .center-card { padding-inline: 16px; }
   .room-layout { width: calc(100% - 24px); gap: 14px; padding-top: 28px; }.room-titlebar { padding-inline: 18px; }.room-titlebar h1 { font-size: 34px; }
   .panel { padding: 23px 18px; border-inline: 0; }.invite-row { grid-template-columns: 1fr; }.invite-row label { grid-column: auto; }
   .candidate-preview { max-height: 230px; grid-template-columns: minmax(0, 1fr); }

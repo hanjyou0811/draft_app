@@ -1,6 +1,6 @@
 # Landing font
 
-`dela-gothic-one-landing.ttf` is the Google Fonts text subset of **Dela Gothic One** for the landing title/actions and fixed room headings/actions (including Japanese labels, digits, and shaping glyphs). Dynamic topic, participant and candidate text uses the app's existing font stack.
+`dela-gothic-one-landing.ttf` is a text subset of Google Fonts’ **Dela Gothic One** for the landing title/actions and fixed invitation and room headings/actions (including Japanese labels, digits, and shaping glyphs). Dynamic topic, participant and candidate text uses the app's existing font stack.
 
 Source: https://fonts.google.com/specimen/Dela+Gothic+One
 Upstream: https://github.com/google/fonts/tree/main/ofl/delagothicone
