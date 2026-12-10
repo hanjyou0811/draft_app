@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Credentials } from '../../shared/types.js';
 import { api } from '../api.js';
+import { HelpButton } from './ui/HelpButton.js';
 
 interface InvitationPanelProps {
   readonly credentials: Credentials;
@@ -84,21 +85,24 @@ export function InvitationPanel({ credentials, version }: InvitationPanelProps) 
 
   return (
     <div className="waiting-invite" aria-busy={busy}>
-      <h2>友達を招待</h2>
-      <p>招待URLを共有して、参加者を招待できます。</p>
+      <div className="field-help-row waiting-invite__heading">
+        <h2>友達を招待</h2>
+        <HelpButton label="招待URLのヘルプ">
+          <p>招待URLを共有して、参加者を招待できます。画面でURLを非表示にしたままでもコピーできます。</p>
+          <p>再発行すると、古いリンクから新しく参加できなくなります。参加済みの人はそのまま利用できます。</p>
+        </HelpButton>
+      </div>
       {busy && <p role="status">招待リンクを読み込み中…</p>}
       {error && <><p role="alert">{error}</p><button className="secondary-button" type="button" onClick={() => void load()}>再読み込み</button></>}
       {inviteKey && <>
         <label htmlFor="invite-url">招待URL</label>
         <div className="invitation-link-field">
-          <input ref={inputRef} id="invite-url" value={revealed ? inviteUrl : '****************'} readOnly autoComplete="off" spellCheck={false} aria-describedby="invite-visibility" onFocus={(event) => { if (revealed) event.currentTarget.select(); }} />
+          <input ref={inputRef} id="invite-url" value={revealed ? inviteUrl : '****************'} readOnly autoComplete="off" spellCheck={false} onFocus={(event) => { if (revealed) event.currentTarget.select(); }} />
           <button className="room-text-button" type="button" aria-controls="invite-url" aria-pressed={revealed} onClick={() => setRevealed(value => !value)}>{revealed ? '非表示にする' : '表示する'}</button>
         </div>
-        <p id="invite-visibility">{revealed ? '招待URLを表示しています。' : '招待URLは非表示です。そのままコピーできます。'}</p>
         <button className="secondary-button" type="button" onClick={() => void copy()}>URLをコピー</button>
         <p role="status">{copyStatus}</p>
       </>}
-      <p>再発行すると、古いリンクから新しく参加できなくなります。参加済みの人はそのまま利用できます。</p>
       <button className="room-text-button" type="button" disabled={busy || !inviteKey} onClick={() => void load(true)}>招待リンクを再発行</button>
     </div>
   );

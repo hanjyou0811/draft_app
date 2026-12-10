@@ -62,7 +62,7 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
                 setActiveTab(tabs[next]!.id);
                 tabRefs.current[next]?.focus();
               }}
-            >{tab.label}{tab.id === 'participants' ? ` ${room.members.length}人` : tab.id === 'candidates' ? ` ${room.candidates.length}件` : ''}</button>
+            >{tab.label}{tab.id === 'participants' ? ` ${room.members.length}人` : tab.id === 'candidates' ? ` ${room.candidates.length}項目` : ''}</button>
           ))}
         </div>
         <div className="waiting-frame">
@@ -79,7 +79,7 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
             )}
             {activeTab === 'candidates' && (
               <section aria-label="候補一覧">
-                <h2>候補一覧 <span>{room.candidates.length} 件</span></h2>
+                <h2>候補一覧 <span>{room.candidates.length}項目</span></h2>
                 <ol className="waiting-candidates">{room.candidates.map((candidate, index) => (
                   <li className="waiting-candidate" key={candidate.id}><span>{String(index + 1).padStart(3, '0')}</span><strong>{candidate.name}</strong></li>
                 ))}</ol>
@@ -92,11 +92,11 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
             )}
           </div>
         </div>
-        <p className="waiting-summary">参加者 {room.members.length}人 · 候補 {room.candidates.length}件 · 各チーム {room.teamSize} 件まで指名可能</p>
+        <p className="waiting-summary">参加者 {room.members.length}人 · 候補 {room.candidates.length}項目 · 各チーム {room.teamSize}項目まで指名可能</p>
         <footer className="waiting-actions">
           <div className="waiting-readiness" aria-live="polite">
             {room.members.length < 2 && <p>あと1チーム以上の参加を待っています</p>}
-            {shortage > 0 && <p>開始には候補があと{shortage}件必要です（必要{required}人／現在{room.candidates.length}人）。</p>}
+            {shortage > 0 && <p>開始には候補があと{shortage}項目必要です（必要{required}項目／現在{room.candidates.length}項目）。</p>}
             {!own?.isHost && <p>主催者の開始を待っています</p>}
             {own?.isHost && ready && <p>参加者が揃ったら開始できます</p>}
             {syncStatus !== 'synced' && <p>接続の復旧を待っています</p>}
