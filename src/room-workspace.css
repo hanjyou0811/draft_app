@@ -1,7 +1,5 @@
 /* Compact room layouts: only the active panel, matrix and candidate list scroll. */
 .app-shell:has(.room-workspace) {
-  --room-background: #f1f4f4;
-  --room-accent: #ff608d;
   --room-accent-soft: #ffe4ec;
   --room-accent-text: #a82550;
   height: 100svh;
@@ -9,14 +7,13 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--room-background);
+  background: var(--surface);
 }
-.app-shell:has(.room-workspace) > .site-header,
-.app-shell:has(.room-workspace) > footer { display: none; }
+.app-shell:has(.room-workspace) > .site-header { display: none; }
 .app-shell:has(.room-workspace) > .storage-warning { flex: 0 0 auto; width: 100%; margin: 0; padding: 8px 16px; border-radius: 0; font-size: 12px; }
 .room-workspace { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; color: #171717; font-synthesis: weight; }
 .room-header { flex: 0 0 auto; min-height: 72px; margin-inline: 28px; padding: 14px 8px; display: flex; align-items: center; gap: 24px; border-bottom: 2px solid #171717; }
-.room-brand { flex-shrink: 0; color: var(--room-accent); font-family: "Dela Gothic One", sans-serif; font-size: 25px; font-weight: 400; text-decoration: none; }
+.room-brand { flex-shrink: 0; color: var(--brand-color); font-family: "Dela Gothic One", sans-serif; font-size: 25px; font-weight: 400; text-decoration: none; }
 .room-header .room-topic { flex: 1; min-width: 0; margin: 0; padding-left: 24px; border-left: 1px solid #171717; color: #171717; font-size: 22px; font-weight: 800; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room-header .connection { flex-shrink: 0; margin: 0; padding: 5px 9px; font-size: 12px; }
 .room-workspace button:focus-visible, .room-workspace a:focus-visible, .waiting-panel:focus-visible, .draft-matrix-scroll:focus-visible { outline: 3px solid #1b63ff; outline-offset: 2px; }
@@ -32,9 +29,9 @@
 .waiting-heading h1 { flex-shrink: 0; margin: 0; font-size: 36px; font-weight: 900; line-height: 1.3; }
 .waiting-heading p { margin: 0; padding-left: 24px; border-left: 1px solid #171717; font-size: 13px; }
 .waiting-tabs { display: flex; flex: 0 0 auto; padding-inline: 18px; gap: 0; }
-.waiting-tab { --tab-padding-block: 14px; --tab-rise: 0px; flex: 1; min-width: 0; padding: var(--tab-padding-block) 10px calc(var(--tab-padding-block) + var(--tab-rise)); margin-top: calc(-1 * var(--tab-rise)); color: #171717; background: var(--room-background); border: 2px solid #171717; border-bottom: 0; border-radius: 16px 16px 0 0; font-size: 18px; font-weight: 800; }
+.waiting-tab { --tab-padding-block: 14px; --tab-rise: 0px; flex: 1; min-width: 0; padding: var(--tab-padding-block) 10px calc(var(--tab-padding-block) + var(--tab-rise)); margin-top: calc(-1 * var(--tab-rise)); color: #171717; background: var(--surface); border: 2px solid #171717; border-bottom: 0; border-radius: 16px 16px 0 0; font-size: 18px; font-weight: 800; }
 .waiting-tab + .waiting-tab { margin-left: -2px; }
-.waiting-tab[aria-selected="true"] { background: var(--room-accent); }
+.waiting-tab[aria-selected="true"] { background: var(--brand-color); }
 .waiting-tab:focus-visible { --tab-rise: 6px; }
 .waiting-tab:focus-visible:not([aria-selected="true"]) { background: var(--room-accent-soft); }
 @media (hover: hover) {

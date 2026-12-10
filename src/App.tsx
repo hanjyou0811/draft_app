@@ -5,20 +5,10 @@ import { readCredentials, readCredentialState } from './api.js';
 import { CreateRoom } from './components/CreateRoom.js';
 import { DraftRoom } from './components/DraftRoom.js';
 import { JoinRoom } from './components/JoinRoom.js';
+import { RoomHeader } from './components/RoomHeader.js';
+import { RoomLoading } from './components/RoomLoading.js';
 import { WaitingRoom } from './components/WaitingRoom.js';
 import { useRoom } from './useRoom.js';
-
-function Header() {
-  return (
-    <header className="site-header">
-      <a href="/" className="brand" aria-label="ドラフトルーム トップ">
-        <img className="brand-mark" src="/logo.svg" width="44" height="44" alt="" />
-        <span>DRAFT<br /><strong>ROOM</strong></span>
-      </a>
-      <p>ブラウザで遊べるドラフト会議</p>
-    </header>
-  );
-}
 
 function roomIdFromPath(pathname: string): string | undefined {
   const match = /^\/room\/([^/]+)\/?$/u.exec(pathname);
@@ -34,7 +24,7 @@ function ActiveRoom({ credentials }: { readonly credentials: Credentials }) {
   if (controller.authenticationLost) {
     return <main className="center-card"><section className="paper-card"><h1>参加情報を確認できません</h1><p>この端末に保存された参加情報は無効です。会議が開始済みの場合は、参加した端末から開いてください。</p><a href="/">新しい会議を作る</a></section></main>;
   }
-  if (controller.room === undefined) return <main className="loading" role="status"><span className="ball-loader" aria-hidden="true" />{controller.syncStatus === 'reconnecting' ? '再接続中です…' : '会議に接続しています…'}</main>;
+  if (controller.room === undefined) return <RoomLoading message={controller.syncStatus === 'reconnecting' ? '再接続中です…' : '会議に接続しています…'} />;
   return (
     <>
       {controller.message && <div className="global-message" role="alert"><span>{controller.message}</span><button type="button" onClick={controller.clearMessage} aria-label="メッセージを閉じる">×</button></div>}
@@ -88,7 +78,7 @@ export function App() {
   const inviteKey = invitationKeyFromPath(pathname);
   return (
     <div className="app-shell">
-      {(roomId !== undefined || inviteKey !== undefined) && <Header />}
+      {(roomId !== undefined || inviteKey !== undefined) && <RoomHeader />}
       {persistenceWarning && <div className="storage-warning" role="alert">参加情報を保存できませんでした。このタブを再読み込み・閉じると復帰できません。</div>}
       {inviteKey !== undefined
         ? <JoinRoom key={inviteKey} inviteKey={inviteKey} onJoined={onJoined} />
@@ -105,7 +95,6 @@ export function App() {
           roomId={roomId}
           {...(initialCredentials?.roomId === roomId ? { initialCredentials } : {})}
         />}
-      {roomId !== undefined && <footer>© DRAFT ROOM <span>FAIR PICKS. GREAT TEAMS.</span></footer>}
     </div>
   );
 }

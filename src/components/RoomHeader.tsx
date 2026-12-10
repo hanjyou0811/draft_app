@@ -3,12 +3,16 @@ import type { SyncStatus } from '../useRoom.js';
 import { ConnectionStatus } from './ConnectionStatus.js';
 import '../room-workspace.css';
 
-export function RoomHeader({ room, syncStatus }: { readonly room: RoomView; readonly syncStatus: SyncStatus }) {
+type RoomHeaderProps =
+  | { readonly room: RoomView; readonly syncStatus: SyncStatus }
+  | { readonly room?: undefined; readonly syncStatus?: undefined };
+
+export function RoomHeader({ room, syncStatus }: RoomHeaderProps) {
   return (
-    <header className="room-header">
+    <header className={room ? 'room-header' : 'room-header site-header'}>
       <a className="room-brand" href="/" aria-label="ドラフト トップ">ドラフト</a>
-      <p className="room-topic" title={room.topic || 'ドラフト会議'}>{room.topic || 'ドラフト会議'}</p>
-      <ConnectionStatus status={syncStatus} />
+      {room && <p className="room-topic" title={room.topic || 'ドラフト会議'}>{room.topic || 'ドラフト会議'}</p>}
+      {syncStatus && <ConnectionStatus status={syncStatus} />}
     </header>
   );
 }

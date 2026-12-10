@@ -11,7 +11,7 @@
   display: grid;
   place-items: center;
   padding: 72px 32px 112px;
-  background: #f1f4f4;
+  background: var(--surface);
 }
 
 .draft-home__content {
@@ -25,7 +25,7 @@
   justify-content: center;
   margin: 0;
   padding: 0 20px;
-  color: #ff608d;
+  color: var(--brand-color);
   font-family: "Dela Gothic One", sans-serif;
   font-size: clamp(76px, 20.5vw, 310px);
   font-weight: 400;
