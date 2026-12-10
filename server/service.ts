@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import {
+  addRoomCandidates,
   createRoom as createRoomAggregate,
   joinRoom as joinRoomAggregate,
   startRoom as startRoomAggregate,
@@ -120,11 +121,7 @@ export class DraftService {
       const roomId = this.#createId();
       const memberId = this.#createId();
       const token = this.#createToken();
-      const candidates = (input.names ?? '')
-        .split(/\r?\n/u)
-        .map((name) => name.trim())
-        .filter((name) => name.length > 0)
-        .map((name) => ({ id: this.#createId(), name }));
+      const candidates = this.#candidateInputs(input.names ?? '');
       const room = createRoomAggregate({
         id: roomId,
         host: { id: memberId, name: input.name, tokenHash: hashToken(token) },
@@ -241,6 +238,19 @@ export class DraftService {
       const room = await this.#requireRoom(credentials.roomId);
       return toView(room, this.#authenticate(room, credentials.token));
     });
+  }
+
+  #candidateInputs(names: string) {
+    return names
+      .split(/\r?\n/u)
+      .map((name) => name.trim())
+      .filter((name) => name.length > 0)
+      .map((name) => ({ id: this.#createId(), name }));
+  }
+
+  async addCandidates(credentials: Credentials, names: string): Promise<RoomView> {
+    const additions = this.#candidateInputs(names);
+    return this.#mutate(credentials, (room, memberId) => addRoomCandidates(room, memberId, additions));
   }
 
   async startRoom(credentials: Credentials): Promise<RoomView> {

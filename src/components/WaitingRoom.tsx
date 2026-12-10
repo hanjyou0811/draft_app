@@ -11,6 +11,7 @@ interface WaitingRoomProps {
   readonly syncStatus: SyncStatus;
   readonly busy: boolean;
   readonly onStart: () => void;
+  readonly onAddCandidates: (names: string, onAdded: () => void) => Promise<void>;
 }
 
 const tabs = [
@@ -20,7 +21,10 @@ const tabs = [
 ] as const;
 type WaitingTab = (typeof tabs)[number]['id'];
 
-export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: WaitingRoomProps) {
+export function WaitingRoom({ room, credentials, syncStatus, busy, onStart, onAddCandidates }: WaitingRoomProps) {
+  const [newCandidates, setNewCandidates] = useState('');
+  const [addingCandidates, setAddingCandidates] = useState(false);
+  const [additionNotice, setAdditionNotice] = useState('');
   const [activeTab, setActiveTab] = useState<WaitingTab>('participants');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const id = useId();
@@ -36,7 +40,6 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
       <section className="waiting-content" aria-labelledby={`${id}-heading`}>
         <div className="waiting-heading">
           <h1 id={`${id}-heading`}>ドラフト待機室</h1>
-          <p>参加者が揃ったら、主催者がドラフトを開始します。</p>
         </div>
         <div className="waiting-tabs" role="tablist" aria-label="待機室の表示">
           {tabs.map((tab, index) => (
@@ -80,6 +83,28 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
             {activeTab === 'candidates' && (
               <section aria-label="候補一覧">
                 <h2>候補一覧 <span>{room.candidates.length}項目</span></h2>
+                {own?.isHost && <details className="waiting-add-candidates">
+                  <summary>候補を追加</summary>
+                  <form onSubmit={async event => {
+                    event.preventDefault();
+                    if (busy || addingCandidates || syncStatus !== 'synced' || !newCandidates.trim()) return;
+                    setAddingCandidates(true);
+                    setAdditionNotice('');
+                    try {
+                      await onAddCandidates(newCandidates, () => {
+                        setNewCandidates('');
+                        setAdditionNotice('候補を追加しました。');
+                      });
+                    } finally {
+                      setAddingCandidates(false);
+                    }
+                  }}>
+                    <label htmlFor={`${id}-new-candidates`}>追加する候補</label>
+                    <textarea id={`${id}-new-candidates`} rows={3} required value={newCandidates} onChange={event => setNewCandidates(event.target.value)} placeholder="1行に1項目ずつ入力" disabled={addingCandidates} />
+                    <button className="secondary-button" type="submit" disabled={busy || addingCandidates || syncStatus !== 'synced' || !newCandidates.trim()}>{addingCandidates ? '追加中…' : '追加する'}</button>
+                    {additionNotice && <p className="topic-help" role="status">{additionNotice}</p>}
+                  </form>
+                </details>}
                 <ol className="waiting-candidates">{room.candidates.map((candidate, index) => (
                   <li className="waiting-candidate" key={candidate.id}><span>{String(index + 1).padStart(3, '0')}</span><strong>{candidate.name}</strong></li>
                 ))}</ol>
@@ -101,7 +126,7 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart }: Wa
             {own?.isHost && ready && <p>参加者が揃ったら開始できます</p>}
             {syncStatus !== 'synced' && <p>接続の復旧を待っています</p>}
           </div>
-          <button className="room-primary-button" type="button" onClick={onStart} disabled={!own?.isHost || !ready || syncStatus !== 'synced' || busy}>{busy ? '開始中…' : 'ドラフトを開始'}</button>
+          <button className="room-primary-button" type="button" onClick={onStart} disabled={!own?.isHost || !ready || syncStatus !== 'synced' || busy}>{busy && !addingCandidates ? '開始中…' : 'ドラフトを開始'}</button>
         </footer>
       </section>
     </main>
