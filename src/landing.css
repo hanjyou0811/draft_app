@@ -89,7 +89,7 @@
   max-height: calc(100svh - 48px);
   padding: 0;
   color: var(--on-surface);
-  background: #fffdf8;
+  background: var(--surface);
   border: 3px solid #171717;
   border-radius: 16px;
   box-shadow: 9px 9px 0 #171717;
