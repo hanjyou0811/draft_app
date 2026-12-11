@@ -1,54 +1,126 @@
-import { useLayoutEffect, useRef } from 'react';
-import type { RoomView } from '../../shared/types.js';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { Outcome, RoomView } from '../../shared/types.js';
+
+const REVEAL_DURATION_MS = 1150;
 
 export function DraftMatrix({ room }: { readonly room: RoomView }) {
+  const [historyCell, setHistoryCell] = useState<{ round: number; memberId: string }>();
+  const historyDialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    if (historyCell) historyDialog.current?.showModal();
+  }, [historyCell]);
+
+  const previousHistoryLength = useRef(room.history.length);
+  const [revealOutcomes, setRevealOutcomes] = useState<readonly Outcome[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const row = scroll?.querySelector<HTMLTableRowElement>('tr[aria-current="step"]');
-    if (!scroll || !row) return;
+    const newReveal = room.history.length > previousHistoryLength.current &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!scroll || !row || newReveal || revealOutcomes.length > 0) return;
     const frame = scroll.getBoundingClientRect();
     const headerHeight = scroll.querySelector('thead')?.getBoundingClientRect().height ?? 0;
     const visibleTop = frame.top + headerHeight + 2;
     const bounds = row.getBoundingClientRect();
     if (bounds.top < visibleTop || bounds.bottom > frame.bottom - 2) scroll.scrollTop += bounds.top - visibleTop;
-  }, [room.round, room.status]);
+  }, [room.round, room.status, room.history.length, revealOutcomes.length]);
+
+  useLayoutEffect(() => {
+    const start = previousHistoryLength.current;
+    previousHistoryLength.current = room.history.length;
+    if (start >= room.history.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setRevealOutcomes(room.history.slice(start));
+  }, [room.history]);
+
+  useLayoutEffect(() => {
+    if (revealOutcomes.length === 0) return;
+    const timer = window.setTimeout(() => setRevealOutcomes([]), REVEAL_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [revealOutcomes]);
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const ownHeader = scroll?.querySelector<HTMLTableCellElement>('thead th[data-own="true"]');
     if (!scroll || !ownHeader) return;
     const frame = scroll.getBoundingClientRect();
-    const cornerWidth = scroll.querySelector('.draft-matrix__corner')?.getBoundingClientRect().width ?? 80;
     const bounds = ownHeader.getBoundingClientRect();
-    if (bounds.left < frame.left + cornerWidth || bounds.right > frame.right) scroll.scrollLeft += bounds.left - frame.left - cornerWidth - 2;
+    if (bounds.left < frame.left || bounds.right > frame.right) scroll.scrollLeft += bounds.left - frame.left - 12;
   }, [room.ownMemberId]);
   const candidateNames = new Map(room.candidates.map(candidate => [candidate.id, candidate.name]));
+  const revealByCell = new Map<string, Outcome>();
+  for (const outcome of revealOutcomes) {
+    for (const memberId of outcome.memberIds) revealByCell.set(`${outcome.round}:${memberId}`, outcome);
+  }
+  const historyMember = room.members.find(member => member.id === historyCell?.memberId);
+  const attempts = historyCell
+    ? room.history.filter(outcome => outcome.round === historyCell.round && outcome.memberIds.includes(historyCell.memberId))
+    : [];
+
   return (
-    <div ref={scrollRef} className="draft-matrix-scroll" role="region" aria-label="ドラフト結果の表" tabIndex={0}>
-      <table className="draft-matrix" aria-label="ドラフト結果" style={{ minWidth: `${80 + room.members.length * 150}px` }}>
-        <thead><tr><th scope="col" className="draft-matrix__corner">巡</th>{room.members.map(member => (
-          <th key={member.id} scope="col" data-own={member.id === room.ownMemberId ? 'true' : undefined} aria-label={`${member.name}のチーム`}>
-            <strong>{member.name}</strong>{member.id === room.ownMemberId && <span className="matrix-own-label">あなた</span>}
-          </th>
-        ))}</tr></thead>
-        <tbody>{Array.from({ length: room.teamSize }, (_, index) => {
-          const round = index + 1;
-          const current = room.status === 'drafting' && room.round === round;
-          return <tr key={round} aria-current={current ? 'step' : undefined}>
-            <th scope="row">第{round}巡</th>
-            {room.members.map(member => {
-              const candidateId = member.picks[index];
-              const own = member.id === room.ownMemberId;
-              const status = current ? member.submitted ? '指名済み' : own && room.attempt > 1 ? '再指名待ち' : '選択中' : '—';
-              return <td key={member.id} data-own={own ? 'true' : undefined}>
-                {candidateId ? <><strong>{candidateNames.get(candidateId)}</strong>{current && <small>獲得済み</small>}</>
-                  : <span className={own && current ? 'matrix-own-status' : 'matrix-pending'}>{status}</span>}
-                {current && <span className="visually-hidden">{member.name}: {candidateId ? '獲得済み' : member.submitted ? '指名済み' : '未指名'}</span>}
-              </td>;
-            })}
-          </tr>;
-        })}</tbody>
-      </table>
-    </div>
+    <>
+      <div ref={scrollRef} className="draft-matrix-scroll" role="region" aria-label="ドラフト結果の表" tabIndex={0}>
+        <table className="draft-matrix" aria-label="ドラフト結果" style={{ minWidth: `${12 + room.members.length * 162}px` }}>
+          <thead><tr>{room.members.map(member => (
+            <th key={member.id} scope="col" data-own={member.id === room.ownMemberId ? 'true' : undefined} aria-label={`${member.name}のチーム`}>
+              <span className="draft-matrix__team">
+                <strong>{member.name}</strong>{member.id === room.ownMemberId}
+              </span>
+            </th>
+          ))}</tr></thead>
+          <tbody>{Array.from({ length: room.teamSize }, (_, index) => {
+            const round = index + 1;
+            const current = room.status === 'drafting' && room.round === round;
+            return <tr key={round} aria-label={`第${round}巡`} aria-current={current ? 'step' : undefined}>
+              {room.members.map(member => {
+                const candidateId = member.picks[index];
+                const own = member.id === room.ownMemberId;
+                const status = current ? member.submitted ? '指名済み' : own && room.attempt > 1 ? '再指名待ち' : '選択中' : '—';
+                const reveal = revealByCell.get(`${round}:${member.id}`);
+                const candidateName = candidateId ? candidateNames.get(candidateId) : undefined;
+                return <td key={member.id} data-own={own ? 'true' : undefined}>
+                  <button
+                    className="draft-matrix__card"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={`${member.name}の第${round}巡の指名履歴${candidateName ? `、${candidateName}` : current ? `、${status}` : ''}`}
+                    onClick={() => setHistoryCell({ round, memberId: member.id })}
+                  >
+                    {reveal ? (
+                      <span className="draft-matrix__reveal" key={reveal.attempt} aria-hidden="true">
+                        <span className="draft-matrix__reveal-result">
+                          <strong>{candidateNames.get(reveal.candidateId)}</strong>
+                          <small>{reveal.winnerId === member.id ? '獲得' : '抽選で外れ'}</small>
+                        </span>
+                        <span className="draft-matrix__tape" />
+                      </span>
+                    ) : candidateName ? <><strong>{candidateName}</strong>{current && <small>獲得済み</small>}</>
+                      : <span className={own && current ? 'matrix-own-status' : 'matrix-pending'}>{status}</span>}
+                  </button>
+                </td>;
+              })}
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>
+      <dialog ref={historyDialog} className="room-history-dialog" aria-labelledby="matrix-history-title" onClose={() => setHistoryCell(undefined)}>
+        <div className="room-history-content">
+          <button className="room-text-button" type="button" onClick={() => historyDialog.current?.close()}>閉じる</button>
+          {historyCell && <>
+            <h2 id="matrix-history-title">{historyMember?.name}の指名履歴（第{historyCell.round}巡）</h2>
+            {attempts.length === 0 ? <p>この巡の公開された指名履歴はまだありません。</p> : (
+              <ol className="matrix-history-attempts">
+                {attempts.map(outcome => (
+                  <li key={outcome.attempt}>
+                    <span>{outcome.attempt === 1 ? '初回指名' : `再指名${outcome.attempt - 1}回目`}</span>
+                    <strong>{candidateNames.get(outcome.candidateId)}</strong>
+                    <span>{outcome.winnerId === historyCell.memberId ? '獲得' : '抽選で外れ'}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>}
+        </div>
+      </dialog>
+    </>
   );
 }

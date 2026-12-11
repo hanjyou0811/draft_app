@@ -56,7 +56,7 @@ async function expectTeamPick(page: Page, name: string, candidate: string) {
   const matrix = page.getByRole('table', { name: 'ドラフト結果', exact: true });
   const header = matrix.getByRole('columnheader', { name: `${name}のチーム`, exact: true });
   const column = await header.evaluate((element: HTMLTableCellElement) => element.cellIndex);
-  await expect(matrix.locator('tbody tr').first().getByRole('cell').nth(column - 1)).toContainText(candidate);
+  await expect(matrix.locator('tbody tr').first().getByRole('cell').nth(column)).toContainText(candidate);
 }
 
 function candidatePreview(page: Page) {
@@ -76,8 +76,13 @@ test('二つのブラウザで重複指名、再指名、完成、再読み込�
   await expect(guest.getByRole('heading', { name: '第1巡', exact: true })).toBeVisible();
 
   await Promise.all([choose(host, '青木'), choose(guest, '青木')]);
-  await expect(host.getByRole('heading', { name: '抽選結果' })).toBeVisible();
-  await expect(guest.getByRole('heading', { name: '抽選結果' })).toBeVisible();
+  for (const page of [host, guest]) {
+    const reveal = page.getByRole('dialog', { name: '2チームの指名が重なりました' });
+    await expect(reveal.getByText('青木', { exact: true })).toBeVisible();
+    await expect(reveal.getByRole('status')).toContainText('が獲得しました。');
+    await reveal.getByRole('button', { name: '閉じる', exact: true }).click();
+    await expect(reveal).toBeHidden();
+  }
   const hostLost = await host.getByText('再指名してください').isVisible();
   const loser = hostLost ? host : guest;
   const winner = hostLost ? guest : host;
@@ -137,7 +142,7 @@ test('切断を表示して再同期し、390pxでも横にはみ出さず提出
   await expect(host.getByRole('radio', { name: '伊藤', exact: true })).toBeDisabled();
   await expect(host.getByRole('button', { name: '指名を確定' })).toBeDisabled();
   expect(await host.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
-  await expect(guest.getByText('主催: 指名済み', { exact: true })).toBeVisible();
+  await expect(guest.getByRole('button', { name: '主催の第1巡の指名履歴、指名済み', exact: true })).toBeVisible();
 });
 
 test('参加情報を保存できないブラウザーでは送信前に停止する', async ({ browser }) => {
