@@ -33,21 +33,21 @@ export function PublicTopicCopy({ open, onCopy }: {
       setTopics(publicTopics);
       setSourceIds(current => current.filter(id => publicTopics.some(topic => topic.id === id)));
     }).catch(cause => {
-      if (active) setError(cause instanceof ApiError ? cause.message : '公開のお題を読み込めませんでした。');
+      if (active) setError(cause instanceof ApiError ? cause.message : '公開のリストを読み込めませんでした。');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [open, refresh]);
 
   return (
     <div className="topic-copy__picker" id="topic-copy-picker" inert={!open} hidden={!open}>
-      {loading ? <p className="topic-help" role="status">公開のお題を読み込んでいます…</p>
+      {loading ? <p className="topic-help" role="status">公開のリストを読み込んでいます…</p>
         : error ? <div className="topic-list-message"><p className="alert alert--error" role="alert">{error}</p><button type="button" className="topic-text-button" onClick={() => setRefresh(value => value + 1)}>再読み込み</button></div>
-        : topics.length === 0 ? <p className="topic-help">公開されているお題はまだありません。</p>
+        : topics.length === 0 ? <p className="topic-help">公開されているリストはまだありません。</p>
         : <>
           <div role="group" aria-labelledby="topic-copy-source-label">
             <div className="field-help-row topic-copy__help">
-              <span id="topic-copy-source-label" className="topic-copy__source-label">コピー可能なお題</span>
-              <HelpButton label="候補のコピーのヘルプ">複数のお題を選べます。同じ候補名は1項目にまとめます。コピーすると入力済みの候補が置き換わり、その後も編集できます。</HelpButton>
+              <span id="topic-copy-source-label" className="topic-copy__source-label">コピー可能なリスト</span>
+              <HelpButton label="候補のコピーのヘルプ">複数のリストを選べます。同じ候補名は1項目にまとめます。コピーすると入力済みの候補が置き換わり、その後も編集できます。</HelpButton>
             </div>
             <div className="topic-copy__list">
               {topics.map(topic => (
@@ -66,7 +66,7 @@ export function PublicTopicCopy({ open, onCopy }: {
             </div>
           </div>
           <div role="status">
-            <p className="topic-help">お題 {sources.length}件 から {candidates.length}項目をコピー</p>
+            <p className="topic-help">リスト {sources.length}件から {candidates.length}項目をコピー</p>
             {candidates.length > 500 && <p className="topic-help">候補が500項目を超えています。コピー後、保存する前に500項目以下に減らしてください。</p>}
           </div>
           <Button type="button" variant="secondary" disabled={candidates.length === 0} onClick={() => {

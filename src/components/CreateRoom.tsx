@@ -50,7 +50,7 @@ export function CreateRoom({ onCreated }: {
           <span aria-hidden="true">ド</span><span aria-hidden="true">ラ</span><span aria-hidden="true">フ</span><span aria-hidden="true">ト</span>
         </h1>
         <div className="draft-home__actions">
-          <button type="button" className="draft-home__button draft-home__button--topic" onClick={() => setPanel('topic')}>お題作成</button>
+          <button type="button" className="draft-home__button draft-home__button--topic" onClick={() => setPanel('topic')}>リスト作成</button>
           <button type="button" className="draft-home__button draft-home__button--room" onClick={() => setPanel('room')}>ルーム作成</button>
         </div>
       </section>
@@ -69,10 +69,10 @@ export function CreateRoom({ onCreated }: {
         <div className="creation-dialog__content">
           {!copyOpen && <button type="button" className="creation-dialog__close" aria-label="閉じる" disabled={busy} onClick={closeOrGoBack}>×</button>}
           <div className="creation-dialog__view" data-topic-slide={panel === 'topic' ? topicSlide : undefined}>
-            {!copyOpen && <p className="step-label">{panel === 'topic' ? 'CREATE TOPIC' : 'CREATE ROOM'}</p>}
+            {!copyOpen && <p className="step-label">{panel === 'topic' ? 'CREATE LIST' : 'CREATE ROOM'}</p>}
             <div className={copyOpen ? 'creation-dialog__back-heading' : undefined}>
-              {copyOpen && <button type="button" className="creation-dialog__close creation-dialog__close--back" aria-label="お題作成に戻る" onClick={closeOrGoBack}><span className="creation-dialog__back-symbol" aria-hidden="true">«</span></button>}
-              <h2 ref={headingRef} id="create-title" tabIndex={-1}>{copyOpen ? 'お題コピー' : panel === 'topic' ? 'お題をつくる' : 'ドラフト会議をつくる'}</h2>
+              {copyOpen && <button type="button" className="creation-dialog__close creation-dialog__close--back" aria-label="リスト作成に戻る" onClick={closeOrGoBack}><span className="creation-dialog__back-symbol" aria-hidden="true">«</span></button>}
+              <h2 ref={headingRef} id="create-title" tabIndex={-1}>{copyOpen ? 'リストコピー' : panel === 'topic' ? 'リストをつくる' : 'ドラフト会議をつくる'}</h2>
             </div>
             {panel === 'topic' && <CreateTopicForm copyOpen={copyOpen} onCopyOpenChange={open => setTopicSlide(open ? 'copy' : 'back')} onSaved={topic => setSelectedTopicId(topic.id)} onUseTopic={topic => { setSelectedTopicId(topic.id); setTopicSlide(null); setPanel('room'); }} onBusyChange={setBusy} />}
           </div>
