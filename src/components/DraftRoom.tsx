@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { RoomView } from '../../shared/types.js';
 import type { SyncStatus } from '../useRoom.js';
+import { DraftConflictReveal } from './DraftConflictReveal.js';
 import { DraftMatrix } from './DraftMatrix.js';
 import { RoomHeader } from './RoomHeader.js';
 import { History } from './History.js';
@@ -40,25 +41,17 @@ export function DraftRoom({ room, syncStatus, busy, onPick }: DraftRoomProps) {
         <section className="draft-board" aria-labelledby="draft-title">
           <div className="draft-board__heading">
             <h1 id="draft-title">{completed ? 'ドラフト完了' : `第${room.round}巡`}</h1>
-            {!completed && <p>{room.attempt > 1 ? `再指名${room.attempt - 1}回目` : `参加者 ${room.members.length}人 · 各チーム ${room.teamSize}件`}</p>}
+            {!completed && <p>{room.attempt > 1 ? `再指名${room.attempt - 1}回目` : `参加者 ${room.members.length}人 · 各チーム ${room.teamSize}項目`}</p>}
             <button className="room-text-button" type="button" disabled={!latest} onClick={() => historyDialog.current?.showModal()}>履歴を見る</button>
           </div>
           <DraftMatrix room={room} />
-          <section className="draft-latest" aria-label="直近の指名結果">
-            {latest ? <><h2>抽選結果</h2><p>{latestOutcomes.map(outcome => `${memberNames.get(outcome.winnerId)}：${candidateNames.get(outcome.candidateId)}を獲得`).join(' ／ ')}</p></>
-              : <p>全員の指名がそろうと、結果がここに表示されます。</p>}
-          </section>
         </section>
-        <section className="draft-picker" aria-labelledby="picker-title">
-          <h2 id="picker-title">{completed ? 'あなたのチーム' : '候補を選ぶ'}</h2>
-          {completed ? <>
-            <p className="draft-complete-note">{own?.name} · {own?.picks.length ?? 0}人を獲得</p>
-            <ol className="draft-own-picks">{own?.picks.map(id => <li key={id}>{candidateNames.get(id)}</li>)}</ol>
-            <p className="draft-complete-note">全チームの結果は左の表で確認できます。</p>
-          </> : <>
+        {!completed && (
+          <section className="draft-picker" aria-labelledby="picker-title">
+            <h2 id="picker-title">候補を選ぶ</h2>
             <label className="visually-hidden" htmlFor="candidate-search">候補を検索</label>
             <input id="candidate-search" className="draft-search" type="search" placeholder="候補を検索" value={query} onChange={event => setQuery(event.target.value)} />
-            <p className="draft-candidate-count">未獲得 {room.candidates.length - picked.size} / {room.candidates.length}件{query && ` · 検索 ${filtered.length}件`}</p>
+            <p className="draft-candidate-count">未獲得 {room.candidates.length - picked.size} / {room.candidates.length}項目{query && ` · 検索 ${filtered.length}項目`}</p>
             <fieldset className="draft-choices" disabled={locked}>
               <legend className="visually-hidden">指名候補</legend>
               <div className="draft-candidate-scroll">
@@ -83,9 +76,10 @@ export function DraftRoom({ room, syncStatus, busy, onPick }: DraftRoomProps) {
                         : selectedCandidate ? '確定後は変更できません。' : '候補を選んで指名を確定してください。'}
               </p>
             </div>
-          </>}
-        </section>
+          </section>
+        )}
       </div>
+      <DraftConflictReveal key={room.id} room={room} />
       <dialog className="room-history-dialog" ref={historyDialog} aria-label="指名履歴" onClick={event => { if (event.target === event.currentTarget) historyDialog.current?.close(); }}>
         <div className="room-history-content"><button className="room-text-button" type="button" onClick={() => historyDialog.current?.close()}>閉じる</button><History room={room} /></div>
       </dialog>
