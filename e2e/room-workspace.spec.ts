@@ -213,8 +213,8 @@ test('主催者だけが開始前にルームのお題を編集し、参加者�
   await input.fill('  新しいお題  ');
   await dialog.getByRole('button', { name: '保存する', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator('.room-header .room-topic')).toHaveText('お題:新しいお題');
-  await expect(guestPage.locator('.room-header .room-topic')).toHaveText('お題:新しいお題');
+  await expect(page.locator('.room-header .room-topic')).toHaveText('お題 : 新しいお題');
+  await expect(guestPage.locator('.room-header .room-topic')).toHaveText('お題 : 新しいお題');
 
   const lists = await (await request.get('/api/topics', { headers: owner })).json();
   expect(lists.find((item: { id: string }) => item.id === list.id)).toMatchObject({
