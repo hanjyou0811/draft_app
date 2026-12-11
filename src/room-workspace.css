@@ -82,7 +82,7 @@
 .draft-matrix-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .draft-matrix { width: 100%; border-spacing: 12px; table-layout: fixed; }
 .draft-matrix th, .draft-matrix td { padding: 0; text-align: center; overflow-wrap: anywhere; }
-.draft-matrix thead th { position: sticky; top: 0; z-index: 3; background: var(--room-background); font-size: 18px; }
+.draft-matrix thead th { position: sticky; top: 0; z-index: 3; background: var(--surface); font-size: 18px; }
 .draft-matrix__team {
   display: inline-block;
   max-width: 100%;
@@ -178,7 +178,7 @@
 .draft-choices { flex: 1; min-height: 0; display: flex; }
 .draft-candidate-scroll { flex: 1; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; }
 .draft-choice { display: flex; align-items: center; gap: 12px; min-height: 52px; margin: 0; padding: 12px 6px; border-bottom: 1px solid #c7beaf; cursor: pointer; }
-.draft-choice input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--room-accent); box-shadow: none; }
+.draft-choice input { flex: 0 0 auto; width: 20px; height: 20px; margin: 0; accent-color: var(--brand-color); box-shadow: none; }
 .draft-choice input:focus { box-shadow: none; }
 .draft-choice > span { min-width: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .draft-choice > small { flex-shrink: 0; margin-left: auto; font-size: 10px; color: #696258; }
@@ -191,7 +191,7 @@
 .draft-selection strong { color: var(--room-accent-text); }
 .draft-pick-action > .room-primary-button { width: 100%; min-width: 0; }
 .draft-feedback { min-height: 36px; max-height: 54px; margin: 12px 0 0; overflow: auto; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-.room-history-dialog { width: min(780px, calc(100% - 36px)); max-height: calc(100svh - 48px); padding: 0; border: 2px solid #171717; border-radius: 12px; background: var(--room-background); box-shadow: 6px 6px 0 #171717; }
+.room-history-dialog { width: min(780px, calc(100% - 36px)); max-height: calc(100svh - 48px); padding: 0; border: 2px solid #171717; border-radius: 12px; background: var(--surface); box-shadow: 6px 6px 0 #171717; }
 .room-history-dialog.draft-conflict { border: 0; }
 .draft-conflict__teams {
   display: flex;
@@ -208,7 +208,7 @@
   overflow-wrap: anywhere;
 }
 .draft-conflict__teams li[data-winner="true"] {
-  background: var(--room-accent);
+  background: var(--brand-color);
   font-weight: 800;
 }
 .draft-conflict__outcome { min-height: 2em; }
