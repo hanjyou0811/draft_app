@@ -56,7 +56,7 @@ export function JoinRoom({ inviteKey, onJoined }: {
     <main className="center-card">
       <section className="paper-card join-card" aria-labelledby="join-title">
         <h1 id="join-title">ドラフト会議に参加</h1>
-        {info.topic && <p className="room-topic"><span>お題</span>{info.topic}</p>}
+        {info.topic && <p className="room-topic"><span>リスト</span>{info.topic}</p>}
         <p>{info.participantCount}チームが待機中です。</p>
         <form onSubmit={(event) => void submit(event)}>
           <label>プレイヤー名<input value={name} onChange={(event) => setName(event.target.value)} maxLength={30} required autoComplete="nickname" /></label>

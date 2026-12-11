@@ -30,7 +30,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
       setTopics(savedTopics);
       setTopicId(current => savedTopics.some(topic => topic.id === current) ? current : '');
     }).catch(cause => {
-      if (active) setLoadError(cause instanceof ApiError ? cause.message : 'お題を取得できませんでした。');
+      if (active) setLoadError(cause instanceof ApiError ? cause.message : 'リストを取得できませんでした。');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [refresh]);
@@ -61,20 +61,20 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
       <fieldset className="creation-fields" disabled={busy}>
         <div>
           <div className="field-help-row">
-            <label htmlFor="room-topic">お題を選択</label>
-            <HelpButton label="お題の選択のヘルプ">公開のお題と、このブラウザで作成した非公開のお題を選べます。</HelpButton>
+            <label htmlFor="room-topic">リストを選択</label>
+            <HelpButton label="リストの選択のヘルプ">公開のリストと、このブラウザで作成した非公開のリストを選べます。</HelpButton>
           </div>
           <select id="room-topic" value={topicId} onChange={event => setTopicId(event.target.value)} required disabled={loading || !!loadError || topics.length === 0} aria-describedby={loading || loadError || topics.length === 0 ? 'topic-list-note' : undefined}>
-          <option value="">{loading ? '読み込み中…' : 'お題を選んでください'}</option>
+          <option value="">{loading ? '読み込み中…' : 'リストを選んでください'}</option>
           {topics.map(topic => <option key={topic.id} value={topic.id}>{topic.title}</option>)}
         </select>
         </div>
         {(loading || loadError || topics.length === 0) && <div id="topic-list-note">
-          {loading ? <p className="topic-help" role="status">保存済みのお題を読み込んでいます…</p>
+          {loading ? <p className="topic-help" role="status">保存済みのリストを読み込んでいます…</p>
             : loadError ? <div className="topic-list-message"><p className="alert alert--error" role="alert">{loadError}</p><button type="button" className="topic-text-button" onClick={() => setRefresh(value => value + 1)}>再読み込み</button></div>
-            : <div className="topic-list-message"><p>選べるお題がまだありません。</p><button type="button" className="topic-text-button" onClick={onCreateTopic}>お題を作成する</button></div>}
+            : <div className="topic-list-message"><p>選べるリストがまだありません。</p><button type="button" className="topic-text-button" onClick={onCreateTopic}>リストを作成する</button></div>}
         </div>}
-        {selectedTopic && !loading && !loadError && <section className="saved-topic-preview" aria-label="選択中のお題の候補">
+        {selectedTopic && !loading && !loadError && <section className="saved-topic-preview" aria-label="選択中のリストの候補">
           <div className="saved-topic-preview__heading"><strong>候補 {selectedTopic.candidates.length}項目</strong><span>{selectedTopic.isPublic ? '公開' : '非公開'}</span></div>
           <div className="saved-topic-preview__table"><table><caption className="visually-hidden">{selectedTopic.title}の候補</caption><thead><tr><th scope="col">No.</th><th scope="col">候補</th></tr></thead><tbody>{selectedTopic.candidates.map((candidate, index) => <tr key={index}><td>{index + 1}</td><td>{candidate}</td></tr>)}</tbody></table></div>
         </section>}

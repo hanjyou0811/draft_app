@@ -9,7 +9,7 @@ async function openCreateRoom(page: Page): Promise<void> {
   const topic = await created.json() as { id: string };
   await page.goto('/');
   await page.getByRole('button', { name: 'ルーム作成', exact: true }).click();
-  await page.getByLabel('お題を選択', { exact: true }).selectOption(topic.id);
+  await page.getByLabel('リストを選択', { exact: true }).selectOption(topic.id);
 }
 
 async function createRoom(page: Page, hostName = '主催'): Promise<void> {

@@ -120,7 +120,7 @@ function topicOwnerHeaders(required = false): Record<string, string> {
     if (localStorage.getItem(topicOwnerKey) !== token) throw new Error('storage unavailable');
     return { 'x-topic-owner': token };
   } catch {
-    if (required) throw new ApiError('お題の作成者情報を保存できません。ブラウザーの保存設定を確認してください。');
+    if (required) throw new ApiError('リストの作成者情報を保存できません。ブラウザーの保存設定を確認してください。');
     return {};
   }
 }

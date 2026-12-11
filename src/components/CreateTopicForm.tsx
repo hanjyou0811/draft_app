@@ -41,7 +41,7 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange, copyOpen, o
       setSaved(topic);
       onSaved(topic);
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'お題を保存できませんでした。');
+      setError(cause instanceof ApiError ? cause.message : 'リストを保存できませんでした。');
     } finally {
       setBusy(false);
       onBusyChange(false);
@@ -50,10 +50,10 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange, copyOpen, o
 
   if (saved) return (
     <div className="topic-saved">
-      <p className="topic-saved__notice" role="status">お題を保存しました。</p>
+      <p className="topic-saved__notice" role="status">リストを保存しました。</p>
       <p className="topic-saved__title">{saved.title}</p>
       <p className="topic-help">候補 {saved.candidates.length}項目 · {saved.isPublic ? '公開' : '非公開'}</p>
-      <Button onClick={() => onUseTopic(saved)}>このお題でルーム作成</Button>
+      <Button onClick={() => onUseTopic(saved)}>このリストでルーム作成</Button>
     </div>
   );
 
@@ -63,13 +63,13 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange, copyOpen, o
         <fieldset className="creation-fields" disabled={busy}>
           <div>
             <div className="field-help-row">
-              <label htmlFor="topic-name">お題名</label>
-              <HelpButton label="お題名のヘルプ">お題名は1〜100文字で入力してください。</HelpButton>
+              <label htmlFor="topic-name">リスト名</label>
+              <HelpButton label="リスト名のヘルプ">リスト名は1〜100文字で入力してください。</HelpButton>
             </div>
             <input id="topic-name" data-initial-focus value={title} onChange={event => setTitle(event.target.value)} placeholder="例：夏に食べたいものドラフト" maxLength={100} required />
           </div>
           <div className="topic-copy-field">
-            <label id="topic-copy-label" htmlFor="topic-copy-card">お題コピー</label>
+            <label id="topic-copy-label" htmlFor="topic-copy-card">リストコピー</label>
             <button id="topic-copy-card" ref={copyCardRef} type="button" className="topic-copy-card" aria-labelledby="topic-copy-label topic-copy-value" aria-controls="topic-copy-picker" onClick={() => {
               returnFocus.current = 'card';
               onCopyOpenChange(true);
@@ -91,12 +91,12 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange, copyOpen, o
           <div className="topic-visibility field-help-row">
             <label className="topic-visibility__label"><input type="checkbox" checked={isPublic} onChange={event => setIsPublic(event.target.checked)} />公開する</label>
             <HelpButton label="公開設定のヘルプ">
-              <p>公開すると、このアプリを使う全員がお題を選べます。</p>
-              <p>非公開のお題は作成したブラウザだけで選べます。このブラウザの保存データを削除すると選べなくなります。</p>
+              <p>公開すると、このアプリを使う全員がリストを選べます。</p>
+              <p>非公開のリストは作成したブラウザだけで選べます。このブラウザの保存データを削除すると選べなくなります。</p>
             </HelpButton>
           </div>
           {error && <p className="alert alert--error" role="alert">{error}</p>}
-          <Button disabled={busy} type="submit">{busy ? '保存中…' : 'お題を保存'}</Button>
+          <Button disabled={busy} type="submit">{busy ? '保存中…' : 'リストを保存'}</Button>
         </fieldset>
       </form>
       <PublicTopicCopy open={copyOpen} onCopy={({ sources, candidates }) => {
