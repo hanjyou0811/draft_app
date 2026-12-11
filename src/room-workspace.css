@@ -211,6 +211,32 @@
   background: var(--brand-color);
   font-weight: 800;
 }
+.draft-conflict__candidate { font-size: 1.5em; }
+.draft-conflict__heading { font-size: 1em; }
+
+.draft-conflict__lineup .draft-conflict__teams li[data-rolling="true"] {
+  background: #ffd84d;
+  box-shadow: 0 0 0 2px #ffd84d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .draft-conflict__lineup[data-result-visible="false"] .draft-conflict__candidate,
+  .draft-conflict__lineup[data-result-visible="false"] .draft-conflict__heading,
+  .draft-conflict__lineup[data-result-visible="false"] .draft-conflict__teams li {
+    animation: draft-conflict-lineup-pop 320ms cubic-bezier(.2, .8, .35, 1) both;
+  }
+
+  .draft-conflict__lineup .draft-conflict__teams li {
+    transition: background-color 90ms linear, box-shadow 90ms linear;
+  }
+}
+
+@keyframes draft-conflict-lineup-pop {
+  0% { opacity: 0; transform: translateY(9px) scale(.85); }
+  65% { opacity: 1; transform: translateY(-2px) scale(1.06); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .draft-conflict__outcome { min-height: 2em; }
 .draft-conflict__viewport { overflow: clip; touch-action: pan-y; }
 .draft-conflict__navigation { display: flex; justify-content: space-between; gap: 12px; }
