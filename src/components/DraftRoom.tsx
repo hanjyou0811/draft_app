@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { RoomView } from '../../shared/types.js';
 import type { SyncStatus } from '../useRoom.js';
@@ -14,7 +14,15 @@ interface DraftRoomProps {
   readonly onPick: (candidateId: string) => void;
 }
 
-export function DraftRoom({ room, syncStatus, busy, onPick }: DraftRoomProps) {
+export function DraftRoom({ room: incomingRoom, syncStatus, busy, onPick }: DraftRoomProps) {
+  const [displayedRoom, setDisplayedRoom] = useState(incomingRoom);
+  const awaitingConflict = incomingRoom.history.slice(displayedRoom.history.length)
+    .some(outcome => outcome.memberIds.length > 1);
+  const room = awaitingConflict ? displayedRoom : incomingRoom;
+  useLayoutEffect(() => {
+    if (!awaitingConflict) setDisplayedRoom(incomingRoom);
+  }, [awaitingConflict, incomingRoom]);
+
   const [selected, setSelected] = useState('');
   const [query, setQuery] = useState('');
   const historyDialog = useRef<HTMLDialogElement>(null);
@@ -23,7 +31,7 @@ export function DraftRoom({ room, syncStatus, busy, onPick }: DraftRoomProps) {
   const own = room.members.find(member => member.id === room.ownMemberId);
   const eligible = room.eligibleMemberIds.includes(room.ownMemberId);
   const completed = room.status === 'completed';
-  const locked = completed || room.ownSubmission !== undefined || !eligible || syncStatus !== 'synced' || busy;
+  const locked = awaitingConflict || completed || room.ownSubmission !== undefined || !eligible || syncStatus !== 'synced' || busy;
   const selectedCandidate = room.candidates.find(candidate => candidate.id === (room.ownSubmission?.candidateId ?? (!eligible ? own?.picks.at(-1) : selected)));
   const canSubmit = !locked && !!selectedCandidate && !picked.has(selectedCandidate.id);
   const latestOwnPick = room.candidates.find(candidate => candidate.id === own?.picks.at(-1))?.name;
@@ -43,7 +51,7 @@ export function DraftRoom({ room, syncStatus, busy, onPick }: DraftRoomProps) {
             <h1 id="draft-title">{completed ? 'ドラフト完了' : `第${room.round}巡`}</h1>
             {!completed && <p>{room.attempt > 1 ? `再指名${room.attempt - 1}回目` : `参加者 ${room.members.length}人 · 各チーム ${room.teamSize}項目`}</p>}
           </div>
-          <DraftMatrix room={room} />
+          <DraftMatrix room={room} revealHistory={incomingRoom.history} concealReveal={awaitingConflict} />
         </section>
         {!completed && (
           <section className="draft-picker" aria-labelledby="picker-title">
@@ -68,7 +76,8 @@ export function DraftRoom({ room, syncStatus, busy, onPick }: DraftRoomProps) {
               <p className="draft-selection">{room.ownSubmission ? '指名済み' : !eligible ? '獲得済み' : '選択中'}：<strong>{selectedCandidate?.name ?? '未選択'}</strong></p>
               <button className="room-primary-button" type="button" disabled={!canSubmit} onClick={() => { if (canSubmit && selectedCandidate) onPick(selectedCandidate.id); }}>{busy ? '確認中…' : '指名を確定'}</button>
               <p className="draft-feedback" role="status" aria-live="polite">
-                {syncStatus !== 'synced' ? '接続が戻るまでお待ちください。'
+                {awaitingConflict ? '抽選結果を確認しています…'
+                  : syncStatus !== 'synced' ? '接続が戻るまでお待ちください。'
                   : room.ownSubmission ? '指名を受け付けました。ほかのチームを待っています。'
                     : !eligible && latestOwnPick ? `${latestOwnPick}を獲得しました`
                       : room.attempt > 1 && eligible ? '抽選の結果、再指名してください。'
@@ -78,7 +87,7 @@ export function DraftRoom({ room, syncStatus, busy, onPick }: DraftRoomProps) {
           </section>
         )}
       </div>
-      <DraftConflictReveal key={room.id} room={room} />
+      <DraftConflictReveal key={incomingRoom.id} room={incomingRoom} onDismiss={() => setDisplayedRoom(incomingRoom)} />
       <dialog className="room-history-dialog" ref={historyDialog} aria-label="指名履歴" onClick={event => { if (event.target === event.currentTarget) historyDialog.current?.close(); }}>
         <div className="room-history-content"><button className="room-text-button" type="button" onClick={() => historyDialog.current?.close()}>閉じる</button><History room={room} /></div>
       </dialog>
