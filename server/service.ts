@@ -7,6 +7,7 @@ import {
   startRoom as startRoomAggregate,
   submitPick,
   toView,
+  updateRoomTopic,
 } from '../domain/draft.js';
 import type { Credentials, Room, RoomView, SavedTopic } from '../shared/types.js';
 import { RepositoryConflictError, type RoomRepository, type StoredTopic } from './repository.js';
@@ -246,6 +247,10 @@ export class DraftService {
       .map((name) => name.trim())
       .filter((name) => name.length > 0)
       .map((name) => ({ id: this.#createId(), name }));
+  }
+
+  async updateTopic(credentials: Credentials, topic: string): Promise<RoomView> {
+    return this.#mutate(credentials, (room, memberId) => updateRoomTopic(room, memberId, topic));
   }
 
   async addCandidates(credentials: Credentials, names: string): Promise<RoomView> {
