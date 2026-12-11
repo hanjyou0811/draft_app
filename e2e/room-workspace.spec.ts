@@ -119,3 +119,51 @@ test('多数の候補と巡があってもスマホのページ全体が伸び�
     return bounds.top >= frame.top + headerHeight - 2 && bounds.bottom <= frame.bottom + 2;
   })).toBe(true);
 });
+
+test('競合結果を閉じるまで指名表と巡目を更新しない', async ({ page, request }) => {
+  const { host, participants } = await fixture(request, 2, 4, 2);
+  await openHost(page, host);
+  await page.getByRole('button', { name: 'ドラフトを開始' }).click();
+  await expect(page.getByRole('heading', { name: '第1巡', exact: true })).toBeVisible();
+
+  const roomPath = `/api/rooms/${host.roomId}`;
+  const headers = { authorization: `Bearer ${host.token}` };
+  const started = await (await request.get(roomPath, { headers })).json();
+  const [first, second] = started.candidates;
+  for (const participant of participants) {
+    const response = await request.post(`${roomPath}/picks`, {
+      headers: { authorization: `Bearer ${participant.token}` },
+      data: { candidateId: first.id, round: 1, attempt: 1 },
+    });
+    expect(response.status()).toBe(200);
+  }
+
+  const matrix = page.locator('.draft-matrix');
+  const title = page.locator('#draft-title');
+  const dialog = page.getByRole('dialog', { name: '2チームの指名が重なりました' });
+  await expect(page.locator('.draft-pick-action button')).toBeDisabled();
+  await expect(matrix.getByText(first.name, { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('status')).toContainText('が獲得しました。');
+  await expect(matrix.getByText(first.name, { exact: true })).toHaveCount(0);
+
+  const lottery = await (await request.get(roomPath, { headers })).json();
+  const loser = lottery.eligibleMemberIds.includes(lottery.ownMemberId) ? host : participants[1]!;
+  const synced = page.waitForResponse(async response =>
+    new URL(response.url()).pathname === roomPath
+      && response.request().method() === 'GET'
+      && response.ok()
+      && (await response.json()).round === 2);
+  const retry = await request.post(`${roomPath}/picks`, {
+    headers: { authorization: `Bearer ${loser.token}` },
+    data: { candidateId: second.id, round: 1, attempt: 2 },
+  });
+  expect(retry.status()).toBe(200);
+  await synced;
+  await expect(title).toHaveText('第1巡');
+  await expect(matrix.getByText(second.name, { exact: true })).toHaveCount(0);
+
+  await dialog.getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(title).toHaveText('第2巡');
+  await expect(matrix.getByText(first.name, { exact: true })).toBeVisible();
+  await expect(matrix.getByText(second.name, { exact: true })).toBeVisible();
+});

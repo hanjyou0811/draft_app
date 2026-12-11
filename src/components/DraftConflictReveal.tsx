@@ -2,7 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import type { Outcome, RoomView } from '../../shared/types.js';
 
-export function DraftConflictReveal({ room }: { readonly room: RoomView }) {
+export function DraftConflictReveal({ room, onDismiss }: {
+  readonly room: RoomView;
+  readonly onDismiss: () => void;
+}) {
   const titleId = useId();
   const observedHistoryLength = useRef(room.history.length);
   const [conflicts, setConflicts] = useState<readonly Outcome[]>([]);
@@ -46,6 +49,7 @@ export function DraftConflictReveal({ room }: { readonly room: RoomView }) {
     setStep(undefined);
     setReview(undefined);
     touchStart.current = null;
+    onDismiss();
   }
 
   function moveReview(direction: number) {

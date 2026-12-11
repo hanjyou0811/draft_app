@@ -3,20 +3,24 @@ import type { Outcome, RoomView } from '../../shared/types.js';
 
 const REVEAL_DURATION_MS = 1150;
 
-export function DraftMatrix({ room }: { readonly room: RoomView }) {
+export function DraftMatrix({ room, revealHistory, concealReveal }: {
+  readonly room: RoomView;
+  readonly revealHistory: readonly Outcome[];
+  readonly concealReveal: boolean;
+}) {
   const [historyCell, setHistoryCell] = useState<{ round: number; memberId: string }>();
   const historyDialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     if (historyCell) historyDialog.current?.showModal();
   }, [historyCell]);
 
-  const previousHistoryLength = useRef(room.history.length);
+  const previousHistoryLength = useRef(revealHistory.length);
   const [revealOutcomes, setRevealOutcomes] = useState<readonly Outcome[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     const row = scroll?.querySelector<HTMLTableRowElement>('tr[aria-current="step"]');
-    const newReveal = room.history.length > previousHistoryLength.current &&
+    const newReveal = revealHistory.length > previousHistoryLength.current &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!scroll || !row || newReveal || revealOutcomes.length > 0) return;
     const frame = scroll.getBoundingClientRect();
@@ -24,14 +28,14 @@ export function DraftMatrix({ room }: { readonly room: RoomView }) {
     const visibleTop = frame.top + headerHeight + 2;
     const bounds = row.getBoundingClientRect();
     if (bounds.top < visibleTop || bounds.bottom > frame.bottom - 2) scroll.scrollTop += bounds.top - visibleTop;
-  }, [room.round, room.status, room.history.length, revealOutcomes.length]);
+  }, [room.round, room.status, revealHistory.length, revealOutcomes.length]);
 
   useLayoutEffect(() => {
     const start = previousHistoryLength.current;
-    previousHistoryLength.current = room.history.length;
-    if (start >= room.history.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    setRevealOutcomes(room.history.slice(start));
-  }, [room.history]);
+    previousHistoryLength.current = revealHistory.length;
+    if (start >= revealHistory.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setRevealOutcomes(revealHistory.slice(start));
+  }, [revealHistory]);
 
   useLayoutEffect(() => {
     if (revealOutcomes.length === 0) return;
@@ -77,6 +81,8 @@ export function DraftMatrix({ room }: { readonly room: RoomView }) {
                 const status = current ? member.submitted ? '指名済み' : own && room.attempt > 1 ? '再指名待ち' : '選択中' : '—';
                 const reveal = revealByCell.get(`${round}:${member.id}`);
                 const candidateName = candidateId ? candidateNames.get(candidateId) : undefined;
+                const cardContent = candidateName ? <><strong>{candidateName}</strong>{current && <small>獲得済み</small>}</>
+                  : <span className={own && current ? 'matrix-own-status' : 'matrix-pending'}>{status}</span>;
                 return <td key={member.id} data-own={own ? 'true' : undefined}>
                   <button
                     className="draft-matrix__card"
@@ -88,13 +94,14 @@ export function DraftMatrix({ room }: { readonly room: RoomView }) {
                     {reveal ? (
                       <span className="draft-matrix__reveal" key={reveal.attempt} aria-hidden="true">
                         <span className="draft-matrix__reveal-result">
-                          <strong>{candidateNames.get(reveal.candidateId)}</strong>
-                          <small>{reveal.winnerId === member.id ? '獲得' : '抽選で外れ'}</small>
+                          {concealReveal ? cardContent : <>
+                            <strong>{candidateNames.get(reveal.candidateId)}</strong>
+                            <small>{reveal.winnerId === member.id ? '獲得' : '抽選で外れ'}</small>
+                          </>}
                         </span>
                         <span className="draft-matrix__tape" />
                       </span>
-                    ) : candidateName ? <><strong>{candidateName}</strong>{current && <small>獲得済み</small>}</>
-                      : <span className={own && current ? 'matrix-own-status' : 'matrix-pending'}>{status}</span>}
+                    ) : cardContent}
                   </button>
                 </td>;
               })}
