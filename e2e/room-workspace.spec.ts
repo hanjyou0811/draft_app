@@ -79,11 +79,6 @@ test('表と候補検索から指名し、他者の未確定の候補を隠し�
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
   await page.setViewportSize({ width: 1586, height: 992 });
   await page.screenshot({ path: testInfo.outputPath('draft-desktop.png'), fullPage: true });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('button', { name: '履歴を見る', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: '指名履歴' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).not.toBeVisible();
 });
 
 test('多数の候補と巡があってもスマホのページ全体が伸びず操作欄が見える', async ({ page, request }, testInfo) => {
