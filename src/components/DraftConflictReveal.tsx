@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
 import type { Outcome, RoomView } from '../../shared/types.js';
+import { conflictResultDelay, DraftConflictLineup } from './DraftConflictLineup.js';
 
 export function DraftConflictReveal({ room, onDismiss }: {
   readonly room: RoomView;
@@ -35,14 +36,15 @@ export function DraftConflictReveal({ room, onDismiss }: {
     return () => window.clearTimeout(timer);
   }, [conflicts.length, step]);
 
+  const teamCount = conflict?.memberIds.length ?? 0;
   useEffect(() => {
     if (step === undefined) return;
     const modal = dialog.current;
     if (modal && !modal.open) modal.showModal();
     if (step >= lastStep) return;
-    const timer = window.setTimeout(() => setStep(step + 1), resultVisible ? 1600 : 1100);
+    const timer = window.setTimeout(() => setStep(step + 1), resultVisible ? 2200 : conflictResultDelay(teamCount));
     return () => window.clearTimeout(timer);
-  }, [step, lastStep, resultVisible]);
+  }, [step, lastStep, resultVisible, teamCount]);
 
   function closeReview() {
     setConflicts([]);
@@ -98,15 +100,13 @@ export function DraftConflictReveal({ room, onDismiss }: {
             }}
           >
             <div key={conflictIndex} className="draft-conflict__slide" data-direction={review?.direction}>
-              <p>指名候補 <strong>{candidate?.name}</strong></p>
-              <h2 id={titleId}>{conflict.memberIds.length}チームの指名が重なりました</h2>
-              <ul key={conflict.candidateId} className="draft-conflict__teams" aria-label="競合したチーム">
-                {room.members.filter(member => conflict.memberIds.includes(member.id)).map(member => (
-                  <li key={member.id} data-winner={resultVisible && member.id === conflict.winnerId}>
-                    {member.name}{resultVisible && member.id === conflict.winnerId ? '（獲得）' : ''}
-                  </li>
-                ))}
-              </ul>
+              <DraftConflictLineup
+                titleId={titleId}
+                candidate={candidate?.name}
+                conflict={conflict}
+                members={room.members}
+                resultVisible={resultVisible}
+              />
               <p className="draft-conflict__outcome" role="status">
                 {resultVisible ? `${winner?.name}が獲得しました。この候補を獲得できなかったチームは再指名です。` : '抽選中…'}
               </p>
