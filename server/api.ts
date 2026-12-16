@@ -149,6 +149,14 @@ export async function routeApi(
     return true;
   }
 
+  const topicMatch = /^\/api\/rooms\/([^/]+)\/topic$/u.exec(pathname);
+  if (request.method === 'PATCH' && topicMatch !== null) {
+    const credentials = { roomId: roomIdFrom(topicMatch), token: bearerToken(request) };
+    const body = await readJson(request);
+    sendJson(response, 200, await service.updateTopic(credentials, requireString(body, 'topic')));
+    return true;
+  }
+
   const candidatesMatch = /^\/api\/rooms\/([^/]+)\/candidates$/u.exec(pathname);
   if (request.method === 'POST' && candidatesMatch !== null) {
     const credentials = { roomId: roomIdFrom(candidatesMatch), token: bearerToken(request) };

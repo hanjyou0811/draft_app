@@ -4,6 +4,7 @@ import type { Credentials, RoomView } from '../../shared/types.js';
 import type { SyncStatus } from '../useRoom.js';
 import { InvitationPanel } from './InvitationPanel.js';
 import { RoomHeader } from './RoomHeader.js';
+import { Button } from './ui/Button.js';
 
 interface WaitingRoomProps {
   readonly room: RoomView;
@@ -11,6 +12,8 @@ interface WaitingRoomProps {
   readonly syncStatus: SyncStatus;
   readonly busy: boolean;
   readonly onStart: () => void;
+  readonly onUpdateTopic: (topic: string, onSaved: () => void) => Promise<void>;
+  readonly topicUpdateError: string | undefined;
   readonly onAddCandidates: (names: string, onAdded: () => void) => Promise<void>;
 }
 
@@ -21,7 +24,11 @@ const tabs = [
 ] as const;
 type WaitingTab = (typeof tabs)[number]['id'];
 
-export function WaitingRoom({ room, credentials, syncStatus, busy, onStart, onAddCandidates }: WaitingRoomProps) {
+export function WaitingRoom({ room, credentials, syncStatus, busy, onStart, onAddCandidates, onUpdateTopic, topicUpdateError }: WaitingRoomProps) {
+  const [topic, setTopic] = useState('');
+  const [savingTopic, setSavingTopic] = useState(false);
+  const [showTopicError, setShowTopicError] = useState(false);
+  const topicDialog = useRef<HTMLDialogElement>(null);
   const [newCandidates, setNewCandidates] = useState('');
   const [addingCandidates, setAddingCandidates] = useState(false);
   const [additionNotice, setAdditionNotice] = useState('');
@@ -36,7 +43,18 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart, onAd
 
   return (
     <main className="room-workspace waiting-workspace">
-      <RoomHeader room={room} syncStatus={syncStatus} />
+      <RoomHeader
+        room={room}
+        syncStatus={syncStatus}
+        topicAction={own?.isHost && (
+          <button className="room-topic-edit" type="button" aria-label="お題を編集" aria-haspopup="dialog" disabled={busy} onClick={() => {
+            setTopic(room.topic ?? '');
+            setShowTopicError(false);
+            topicDialog.current?.showModal();
+            topicDialog.current?.querySelector('input')?.focus();
+          }}>編集</button>
+        )}
+      />
       <section className="waiting-content" aria-labelledby={`${id}-heading`}>
         <div className="waiting-heading">
           <h1 id={`${id}-heading`}>ドラフト待機室</h1>
@@ -126,9 +144,37 @@ export function WaitingRoom({ room, credentials, syncStatus, busy, onStart, onAd
             {own?.isHost && ready && <p>参加者が揃ったら開始できます</p>}
             {syncStatus !== 'synced' && <p>接続の復旧を待っています</p>}
           </div>
-          <button className="room-primary-button" type="button" onClick={onStart} disabled={!own?.isHost || !ready || syncStatus !== 'synced' || busy}>{busy && !addingCandidates ? '開始中…' : 'ドラフトを開始'}</button>
+          <button className="room-primary-button" type="button" onClick={onStart} disabled={!own?.isHost || !ready || syncStatus !== 'synced' || busy}>{busy && !addingCandidates && !savingTopic ? '開始中…' : 'ドラフトを開始'}</button>
         </footer>
       </section>
+      {own?.isHost && (
+        <dialog ref={topicDialog} className="creation-dialog" aria-labelledby={`${id}-topic-title`} onCancel={event => {
+          if (savingTopic) event.preventDefault();
+        }}>
+          <div className="creation-dialog__content">
+            <button className="creation-dialog__close" type="button" aria-label="閉じる" disabled={savingTopic} onClick={() => topicDialog.current?.close()}>×</button>
+            <h2 id={`${id}-topic-title`}>お題を編集</h2>
+            <form onSubmit={async event => {
+              event.preventDefault();
+              if (busy || savingTopic || syncStatus !== 'synced' || !topic.trim()) return;
+              setSavingTopic(true);
+              setShowTopicError(false);
+              try {
+                await onUpdateTopic(topic, () => topicDialog.current?.close());
+              } finally {
+                setSavingTopic(false);
+                setShowTopicError(true);
+              }
+            }}>
+              <label htmlFor={`${id}-room-topic`}>お題
+                <input id={`${id}-room-topic`} value={topic} maxLength={100} required disabled={savingTopic} onChange={event => setTopic(event.target.value)} />
+              </label>
+              {showTopicError && topicUpdateError && <p className="alert alert--error" role="alert">{topicUpdateError}</p>}
+              <Button type="submit" disabled={busy || savingTopic || syncStatus !== 'synced' || !topic.trim()}>{savingTopic ? '保存中…' : '保存する'}</Button>
+            </form>
+          </div>
+        </dialog>
+      )}
     </main>
   );
 }

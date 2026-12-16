@@ -14,6 +14,8 @@ import type {
 export type DomainErrorCode =
   | 'INVALID_ROOM_ID'
   | 'INVALID_TOPIC'
+  | 'INVALID_ROOM_TOPIC'
+  | 'ROOM_TOPIC_EDIT_HOST_ONLY'
   | 'INVALID_MEMBER_ID'
   | 'INVALID_TOKEN_HASH'
   | 'INVALID_MEMBER_NAME'
@@ -141,6 +143,19 @@ function validateCandidates(input: CreateRoomInput['candidates']): Candidate[] {
   unique(candidates.map(({ name }) => name), 'DUPLICATE_CANDIDATE_NAME', 'candidate name');
 
   return candidates;
+}
+
+export function updateRoomTopic(room: Room, memberId: string, value: string): Room {
+  if (!room.members.some(member => member.id === memberId && member.isHost)) {
+    fail('ROOM_TOPIC_EDIT_HOST_ONLY', 'only the host can edit the room topic');
+  }
+  if (room.status !== 'waiting') {
+    fail('ROOM_NOT_WAITING', 'the room topic can only be edited before the draft starts');
+  }
+
+  const topic = normalizedText(value, 'INVALID_ROOM_TOPIC', 'room topic', 100);
+  if (topic === room.topic) return room;
+  return { ...room, topic, version: room.version + 1 };
 }
 
 export function addRoomCandidates(room: Room, memberId: string, additions: CreateRoomInput['candidates']): Room {

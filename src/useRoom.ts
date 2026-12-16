@@ -13,6 +13,7 @@ interface RoomController {
   readonly terminalError?: string;
   readonly authenticationLost: boolean;
   start(): Promise<void>;
+  updateTopic(topic: string, onSaved: () => void): Promise<void>;
   addCandidates(names: string, onAdded: () => void): Promise<void>;
   pick(candidateId: string): Promise<void>;
   clearMessage(): void;
@@ -144,6 +145,7 @@ export function useRoom(credentials: Credentials): RoomController {
     ...(terminalError === undefined ? {} : { terminalError }),
     authenticationLost,
     start: () => command(() => api.startRoom(credentials)),
+    updateTopic: (topic, onSaved) => command(() => api.updateRoomTopic(credentials, topic), onSaved),
     addCandidates: (names, onAdded) => command(() => api.addCandidates(credentials, names), onAdded),
     pick: (candidateId) => {
       const current = roomRef.current;

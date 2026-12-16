@@ -167,3 +167,63 @@ test('競合結果を閉じるまで指名表と巡目を更新しない', async
   await expect(matrix.getByText(first.name, { exact: true })).toBeVisible();
   await expect(matrix.getByText(second.name, { exact: true })).toBeVisible();
 });
+
+test('主催者だけが開始前にルームのお題を編集し、参加者の画面にも反映される', async ({ page, browser, request }) => {
+  const owner = { 'x-topic-owner': crypto.randomUUID() + crypto.randomUUID() };
+  const saved = await request.post('/api/topics', {
+    headers: owner,
+    data: { title: '元のリスト', names: '青木\n伊藤', isPublic: false },
+  });
+  expect(saved.status()).toBe(201);
+  const list = await saved.json();
+  const created = await request.post('/api/rooms', {
+    headers: owner,
+    data: { name: '主催者', teamSize: 1, topicId: list.id },
+  });
+  expect(created.status()).toBe(201);
+  const host = await created.json();
+  const roomPath = `/api/rooms/${host.roomId}`;
+  const headers = { authorization: `Bearer ${host.token}` };
+  const invitation = await request.get(`${roomPath}/invitation`, { headers });
+  expect(invitation.status()).toBe(200);
+  const { inviteKey } = await invitation.json();
+  const joined = await request.post('/api/invitations/join', { data: { inviteKey, name: '参加者' } });
+  expect(joined.status()).toBe(201);
+  const guest = await joined.json();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openHost(page, host);
+  const guestPage = await browser.newPage();
+  await guestPage.addInitScript(value => localStorage.setItem(`draft-room:credentials:${value.roomId}`, JSON.stringify(value)), guest);
+  await guestPage.goto(new URL(`/room/${guest.roomId}`, page.url()).href);
+  await expect(guestPage.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
+  const edit = page.getByRole('button', { name: 'お題を編集', exact: true });
+  await expect(guestPage.getByRole('button', { name: 'お題を編集', exact: true })).toHaveCount(0);
+  const denied = await request.patch(`${roomPath}/topic`, {
+    headers: { authorization: `Bearer ${guest.token}` },
+    data: { topic: '参加者からの変更' },
+  });
+  expect(denied.status()).toBe(403);
+
+  await edit.click();
+  const dialog = page.getByRole('dialog', { name: 'お題を編集', exact: true });
+  const input = dialog.getByLabel('お題', { exact: true });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('元のリスト');
+  await input.fill('  新しいお題  ');
+  await dialog.getByRole('button', { name: '保存する', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('.room-header .room-topic')).toHaveText('お題 : 新しいお題');
+  await expect(guestPage.locator('.room-header .room-topic')).toHaveText('お題 : 新しいお題');
+
+  const lists = await (await request.get('/api/topics', { headers: owner })).json();
+  expect(lists.find((item: { id: string }) => item.id === list.id)).toMatchObject({
+    title: '元のリスト',
+    candidates: ['青木', '伊藤'],
+  });
+  await page.getByRole('button', { name: 'ドラフトを開始', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '第1巡', exact: true })).toBeVisible();
+  const afterStart = await request.patch(`${roomPath}/topic`, { headers, data: { topic: '開始後の変更' } });
+  expect(afterStart.status()).toBe(409);
+  await guestPage.close();
+});

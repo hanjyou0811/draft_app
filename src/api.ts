@@ -151,6 +151,10 @@ export const api = {
     `/api/rooms/${encodeURIComponent(roomId)}/start`,
     { method: 'POST', headers: authorization(token) },
   ),
+  updateRoomTopic: ({ roomId, token }: Credentials, topic: string) => request<RoomView>(
+    `/api/rooms/${encodeURIComponent(roomId)}/topic`,
+    { method: 'PATCH', headers: authorization(token), body: JSON.stringify({ topic }) },
+  ),
   addCandidates: ({ roomId, token }: Credentials, names: string) => request<RoomView>(
     `/api/rooms/${encodeURIComponent(roomId)}/candidates`,
     { method: 'POST', headers: authorization(token), body: JSON.stringify({ names }) },
