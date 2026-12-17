@@ -129,7 +129,7 @@ export const api = {
   listTopics: () => request<SavedTopic[]>('/api/topics', { headers: topicOwnerHeaders() }),
   createTopic: async (body: { title: string; names: string; isPublic: boolean }) =>
     request<SavedTopic>('/api/topics', { method: 'POST', headers: topicOwnerHeaders(true), body: JSON.stringify(body) }),
-  createRoom: (body: { name: string; topicId: string; teamSize: number }) =>
+  createRoom: (body: { name: string; topicId: string; teamSize: number; topic: string }) =>
     request<Credentials>('/api/rooms', { method: 'POST', headers: topicOwnerHeaders(), body: JSON.stringify(body) }),
   getInvitation: ({ roomId, token }: Credentials) => request<InvitationLink>(
     `/api/rooms/${encodeURIComponent(roomId)}/invitation`, { headers: authorization(token) },

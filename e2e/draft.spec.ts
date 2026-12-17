@@ -10,6 +10,7 @@ async function openCreateRoom(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'ルーム作成', exact: true }).click();
   await page.getByLabel('リストを選択', { exact: true }).selectOption(topic.id);
+  await page.getByLabel('お題名', { exact: true }).fill('テストのお題');
 }
 
 async function createRoom(page: Page, hostName = '主催'): Promise<void> {

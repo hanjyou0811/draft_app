@@ -103,7 +103,8 @@ export async function routeApi(
     const body = await readJson(request);
     const credentials = await service.createRoom({
       name: requireString(body, 'name'),
-      ...(body.topicId !== undefined ? { topicId: requireString(body, 'topicId') } : { names: requireString(body, 'names'), ...(body.topic === undefined ? {} : { topic: requireString(body, 'topic') }) }),
+      ...(body.topic === undefined ? {} : { topic: requireString(body, 'topic') }),
+      ...(body.topicId !== undefined ? { topicId: requireString(body, 'topicId') } : { names: requireString(body, 'names') }),
       teamSize: requireNumber(body, 'teamSize'),
     }, suppliedOwner);
     sendJson(response, 201, credentials);

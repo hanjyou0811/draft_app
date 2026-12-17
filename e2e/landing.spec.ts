@@ -31,6 +31,7 @@ test('非公開のリストを保存し、再読み込み後に選んでルー�
     await expect(guest.getByLabel('リストを選択', { exact: true }).getByRole('option', { name: title, exact: true })).toHaveCount(0);
   } finally { await stranger.close(); }
 
+  await page.getByLabel('お題名', { exact: true }).fill(title);
   await page.getByLabel('プレイヤー名', { exact: true }).fill('リストの作成者');
   await page.getByLabel('各チームの獲得項目数', { exact: true }).fill('1');
   await page.getByRole('button', { name: '会議を作成', exact: true }).click();
@@ -55,6 +56,7 @@ test('公開したリストは別のブラウザからも選択できる', async
     await guest.getByRole('button', { name: 'ルーム作成', exact: true }).click();
     await guest.getByLabel('リストを選択', { exact: true }).selectOption({ label: title });
     await expect(guest.getByRole('region', { name: '選択中のリストの候補' })).toContainText('かき氷');
+    await guest.getByLabel('お題名', { exact: true }).fill('公開のお題');
     await guest.getByLabel('プレイヤー名', { exact: true }).fill('別の作成者');
     await guest.getByRole('button', { name: '会議を作成', exact: true }).click();
     await expect(guest.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
