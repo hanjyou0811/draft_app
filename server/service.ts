@@ -115,7 +115,8 @@ export class DraftService {
       if (typeof input.topicId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/u.test(input.topicId)) throw new ServiceError('TOPIC_NOT_FOUND');
       const topic = await this.repository.getTopic(input.topicId);
       if (!topic || (!topic.isPublic && topic.ownerHash !== ownerHash)) throw new ServiceError('TOPIC_NOT_FOUND');
-      input = { name: input.name, teamSize: input.teamSize, topic: topic.title, names: topic.candidates.join('\n') };
+      const roomTopic = typeof input.topic === 'string' && input.topic.trim() ? input.topic : topic.title;
+      input = { name: input.name, teamSize: input.teamSize, topic: roomTopic, names: topic.candidates.join('\n') };
     }
 
     for (;;) {

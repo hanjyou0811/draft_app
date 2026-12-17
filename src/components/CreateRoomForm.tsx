@@ -15,6 +15,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
   const [refresh, setRefresh] = useState(0);
+  const [roomTopic, setRoomTopic] = useState('');
   const [name, setName] = useState('');
   const [teamSize, setTeamSize] = useState('1');
   const [busy, setBusy] = useState(false);
@@ -37,7 +38,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || loading || loadError || !selectedTopic) return;
+    if (busy || loading || loadError || !selectedTopic || !roomTopic.trim()) return;
     setError(undefined);
     if (!canPersistCredentials()) {
       setError('このブラウザーでは参加情報を保存できません。ブラウザーの保存設定を確認してください。');
@@ -46,7 +47,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
     setBusy(true);
     onBusyChange(true);
     try {
-      const credentials = await api.createRoom({ name, topicId: selectedTopic.id, teamSize: Number(teamSize) });
+      const credentials = await api.createRoom({ name, topicId: selectedTopic.id, teamSize: Number(teamSize), topic: roomTopic.trim() });
       onCreated(credentials, saveCredentials(credentials));
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : '会議を作成できませんでした。');
@@ -59,6 +60,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
   return (
     <form onSubmit={event => void submit(event)}>
       <fieldset className="creation-fields" disabled={busy}>
+        <label>お題名<input value={roomTopic} onChange={event => setRoomTopic(event.target.value)} placeholder="例：最強の夏フェスを組もう" maxLength={100} required /></label>
         <div>
           <div className="field-help-row">
             <label htmlFor="room-topic">リストを選択</label>
@@ -87,7 +89,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
           <input id="room-team-size" value={teamSize} onChange={event => setTeamSize(event.target.value)} type="number" min="1" max="50" required />
         </div>
         {error && <p className="alert alert--error" role="alert">{error}</p>}
-        <Button disabled={busy || loading || !!loadError || !selectedTopic} type="submit">{busy ? '作成中…' : '会議を作成'}</Button>
+        <Button disabled={busy || loading || !!loadError || !selectedTopic || !roomTopic.trim()} type="submit">{busy ? '作成中…' : '会議を作成'}</Button>
       </fieldset>
     </form>
   );

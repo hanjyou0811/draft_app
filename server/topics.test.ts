@@ -86,7 +86,7 @@ test('Supabase topics use durable separate rows with visibility constrained in q
   assert.match(sql, /REVOKE ALL ON.*draft_topics.*anon, authenticated/i);
 });
 
-test('HTTP topics hide private records and room creation resolves saved values over supplied overrides', async () => {
+test('HTTP topics hide private records; room creation uses the supplied お題 but keeps the saved list candidates', async () => {
   const { createDraftServer } = await import('./http.js');
   const server = createDraftServer({ databasePath: ':memory:' });
   const { origin } = await server.listen(0, '127.0.0.1');
@@ -110,7 +110,7 @@ test('HTTP topics hide private records and room creation resolves saved values o
     assert.equal(created.status, 201);
     const credentials = await created.json() as { roomId: string; token: string };
     const view = await server.service.getRoom(credentials);
-    assert.equal(view.topic, 'Saved');
+    assert.equal(view.topic, 'Override');
     assert.deepEqual(view.candidates.map(c => c.name), ['A', 'B']);
     assert.equal((await request('/api/rooms', { name: 'Legacy', names: 'A', teamSize: 1 })).status, 201);
   } finally { await server.close(); }
