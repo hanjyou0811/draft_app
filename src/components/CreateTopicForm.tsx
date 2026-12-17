@@ -63,7 +63,7 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange, copyOpen, o
         <fieldset className="creation-fields" disabled={busy}>
           <div>
             <div className="field-help-row">
-              <label htmlFor="topic-name">リスト名</label>
+              <label htmlFor="topic-name"><span className="required-mark" aria-hidden="true">*</span>リスト名</label>
               <HelpButton label="リスト名のヘルプ">リスト名は1〜100文字で入力してください。</HelpButton>
             </div>
             <input id="topic-name" data-initial-focus value={title} onChange={event => setTitle(event.target.value)} placeholder="例：夏に食べたいものドラフト" maxLength={100} required />
@@ -81,7 +81,7 @@ export function CreateTopicForm({ onSaved, onUseTopic, onBusyChange, copyOpen, o
           {copyNotice && <p className="topic-copy__notice" role="status">{copyNotice}</p>}
           <div>
             <div className="field-help-row">
-              <label htmlFor="topic-candidates">候補の名前</label>
+              <label htmlFor="topic-candidates"><span className="required-mark" aria-hidden="true">*</span>候補の名前</label>
               <HelpButton label="候補の名前のヘルプ">1行に1つずつ、最大500項目まで入力できます。</HelpButton>
             </div>
             <textarea id="topic-candidates" ref={namesRef} value={names} onChange={event => setNames(event.target.value)} placeholder={'例：そうめん\nかき氷'} rows={6} required aria-describedby="candidate-count" />
