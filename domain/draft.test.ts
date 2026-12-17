@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import {
+  castVote,
+  closeVoting,
   createRoom,
   DomainError,
   joinRoom,
   startRoom,
   submitPick,
+  toResultsView,
   toView,
 } from './draft.js';
 import type { CreateRoomInput, Room } from '../shared/types.js';
@@ -195,7 +198,7 @@ describe('draft submissions', () => {
 
     assert.deepEqual(beforeResolution.members.map(({ picks }) => picks), [[], []]);
     assert.deepEqual(room.members.map(({ picks }) => picks), [['candidate-1'], ['candidate-2']]);
-    assert.equal(room.status, 'completed');
+    assert.equal(room.status, 'voting');
     assert.deepEqual(room.history, [
       { round: 1, attempt: 1, candidateId: 'candidate-1', memberIds: ['host'], winnerId: 'host' },
       { round: 1, attempt: 1, candidateId: 'candidate-2', memberIds: ['guest-1'], winnerId: 'guest-1' },
@@ -220,7 +223,7 @@ describe('draft submissions', () => {
     );
 
     room = submitPick(room, 'host', 'candidate-3', key(1, 2), () => 0);
-    assert.equal(room.status, 'completed');
+    assert.equal(room.status, 'voting');
   });
 
   test('rejects an invalid lottery result without changing the room', () => {
@@ -249,7 +252,7 @@ describe('draft submissions', () => {
     assert.deepEqual(toView(room, 'guest-1').eligibleMemberIds, ['guest-1']);
 
     room = submitPick(room, 'guest-1', 'candidate-4', key(2, 2), () => 0);
-    assert.equal(room.status, 'completed');
+    assert.equal(room.status, 'voting');
     assert.equal(room.round, 2);
     assert.equal(room.attempt, 2);
     assert.deepEqual(room.members.map(({ picks }) => picks), [
@@ -257,5 +260,80 @@ describe('draft submissions', () => {
       ['candidate-2', 'candidate-4'],
     ]);
     assert.equal(room.history.length, 4);
+  });
+});
+
+describe('voting', () => {
+  function votingRoom(): Room {
+    let room = startRoom(fixtureRoom(['A', 'B']), 'host');
+    room = submitPick(room, 'host', 'candidate-1', key(1, 1), () => 0);
+    room = submitPick(room, 'guest-1', 'candidate-2', key(1, 1), () => 0);
+    assert.equal(room.status, 'voting');
+    return room;
+  }
+
+  test('records and replaces a single voter pick', () => {
+    let room = votingRoom();
+    room = castVote(room, 'a:anon-1', 'host');
+    assert.deepEqual(room.votes, [{ voterId: 'a:anon-1', targetMemberId: 'host' }]);
+
+    const unchanged = castVote(room, 'a:anon-1', 'host');
+    assert.equal(unchanged, room, 'an identical vote is a no-op');
+
+    room = castVote(room, 'a:anon-1', 'guest-1');
+    assert.deepEqual(room.votes, [{ voterId: 'a:anon-1', targetMemberId: 'guest-1' }]);
+  });
+
+  test('tallies votes per team only once voting is closed', () => {
+    let room = votingRoom();
+    room = castVote(room, 'a:anon-1', 'host');
+    room = castVote(room, 'a:anon-2', 'host');
+    room = castVote(room, 'm:guest-1', 'host');
+
+    const open = toView(room, 'host');
+    assert.equal(open.totalVotes, 3);
+    assert.equal(open.voteCounts, undefined, 'tallies stay hidden while voting is open');
+
+    const results = toResultsView(room, 'a:anon-1');
+    assert.equal(results.ownVote, 'host');
+    assert.equal(results.voteCounts, undefined);
+
+    room = closeVoting(room, 'host');
+    assert.equal(room.status, 'completed');
+    assert.deepEqual(toView(room, 'host').voteCounts, [
+      { memberId: 'host', count: 3 },
+      { memberId: 'guest-1', count: 0 },
+    ]);
+    assert.deepEqual(toResultsView(room).voteCounts, [
+      { memberId: 'host', count: 3 },
+      { memberId: 'guest-1', count: 0 },
+    ]);
+  });
+
+  test('rejects votes outside the voting phase and for unknown teams', () => {
+    const waiting = fixtureRoom(['A', 'B']);
+    assert.throws(() => castVote(waiting, 'a:anon-1', 'host'), /voting is only accepted|voting is open/i);
+
+    const room = votingRoom();
+    assert.throws(() => castVote(room, 'a:anon-1', 'nobody'), (error: unknown) =>
+      error instanceof DomainError && error.code === 'VOTE_TARGET_NOT_FOUND');
+  });
+
+  test('only the host can close voting, and only while it is open', () => {
+    const room = votingRoom();
+    assert.throws(() => closeVoting(room, 'guest-1'), (error: unknown) =>
+      error instanceof DomainError && error.code === 'HOST_ONLY');
+
+    const closed = closeVoting(room, 'host');
+    assert.throws(() => closeVoting(closed, 'host'), (error: unknown) =>
+      error instanceof DomainError && error.code === 'ROOM_NOT_VOTING');
+    assert.throws(() => castVote(closed, 'a:anon-1', 'host'), (error: unknown) =>
+      error instanceof DomainError && error.code === 'ROOM_NOT_VOTING');
+  });
+
+  test('public results are unavailable before voting opens', () => {
+    const drafting = startRoom(fixtureRoom(['A', 'B']), 'host');
+    assert.throws(() => toResultsView(drafting), (error: unknown) =>
+      error instanceof DomainError && error.code === 'ROOM_NOT_VOTING');
   });
 });

@@ -5,10 +5,12 @@ import type {
   Member,
   MemberInput,
   Outcome,
+  ResultsView,
   Room,
   RoomView,
   RoundKey,
   Submission,
+  VoteCount,
 } from '../shared/types.js';
 
 export type DomainErrorCode =
@@ -30,6 +32,8 @@ export type DomainErrorCode =
   | 'INVALID_TEAM_SIZE'
   | 'ROOM_NOT_WAITING'
   | 'ROOM_NOT_DRAFTING'
+  | 'ROOM_NOT_VOTING'
+  | 'VOTE_TARGET_NOT_FOUND'
   | 'MEMBER_NOT_FOUND'
   | 'HOST_ONLY'
   | 'CANDIDATE_EDIT_HOST_ONLY'
@@ -196,6 +200,7 @@ export function createRoom(input: CreateRoomInput): Room {
     members: [validatedMember(input.host, true)],
     submissions: [],
     history: [],
+    votes: [],
   };
 }
 
@@ -251,6 +256,7 @@ export function startRoom(room: Room, memberId: string): Room {
     attempt: 1,
     submissions: [],
     history: [],
+    votes: [],
   };
 }
 
@@ -345,18 +351,58 @@ export function submitPick(
       : { ...member, picks: [...member.picks, wonCandidateId] };
   });
   const roundComplete = members.every(({ picks }) => picks.length >= room.round);
-  const completed = members.every(({ picks }) => picks.length >= room.teamSize);
+  const drafted = members.every(({ picks }) => picks.length >= room.teamSize);
 
   return {
     ...room,
-    status: completed ? 'completed' : 'drafting',
-    round: roundComplete && !completed ? room.round + 1 : room.round,
-    attempt: completed ? room.attempt : roundComplete ? 1 : room.attempt + 1,
+    status: drafted ? 'voting' : 'drafting',
+    round: roundComplete && !drafted ? room.round + 1 : room.round,
+    attempt: drafted ? room.attempt : roundComplete ? 1 : room.attempt + 1,
     version: room.version + 1,
     members,
     submissions: [],
     history: [...room.history, ...outcomes],
   };
+}
+
+/** Records or replaces a single voter's team pick while voting is open. */
+export function castVote(room: Room, voterId: string, targetMemberId: string): Room {
+  if (room.status !== 'voting') {
+    fail('ROOM_NOT_VOTING', 'votes are only accepted while voting is open');
+  }
+  if (typeof voterId !== 'string' || voterId.length === 0) {
+    fail('INVALID_MEMBER_ID', 'voter id must be a non-empty string');
+  }
+  if (!room.members.some(({ id }) => id === targetMemberId)) {
+    fail('VOTE_TARGET_NOT_FOUND', 'vote target is not a participant');
+  }
+
+  const existing = room.votes.find((vote) => vote.voterId === voterId);
+  if (existing?.targetMemberId === targetMemberId) return room;
+  const votes = [
+    ...room.votes.filter((vote) => vote.voterId !== voterId),
+    { voterId, targetMemberId },
+  ];
+  return { ...room, votes, version: room.version + 1 };
+}
+
+/** Closes voting and freezes the ranking. Host only. */
+export function closeVoting(room: Room, memberId: string): Room {
+  if (!room.members.some((member) => member.id === memberId && member.isHost)) {
+    fail('HOST_ONLY', 'only the host can close voting');
+  }
+  if (room.status !== 'voting') {
+    fail('ROOM_NOT_VOTING', 'voting can only be closed while it is open');
+  }
+  return { ...room, status: 'completed', version: room.version + 1 };
+}
+
+function voteCounts(room: Room): VoteCount[] {
+  const counts = new Map<string, number>(room.members.map((member) => [member.id, 0]));
+  for (const vote of room.votes) {
+    counts.set(vote.targetMemberId, (counts.get(vote.targetMemberId) ?? 0) + 1);
+  }
+  return room.members.map((member) => ({ memberId: member.id, count: counts.get(member.id) ?? 0 }));
 }
 
 export function toView(room: Room, ownMemberId: string): RoomView {
@@ -398,6 +444,42 @@ export function toView(room: Room, ownMemberId: string): RoomView {
       ...outcome,
       memberIds: [...outcome.memberIds],
     })),
+    totalVotes: room.votes.length,
+    ...voteView(room, `m:${ownMemberId}`),
   };
   return ownSubmission === undefined ? view : { ...view, ownSubmission };
+}
+
+/** Shared vote fields for both member and public views. */
+function voteView(room: Room, voterId?: string): { ownVote?: string; voteCounts?: readonly VoteCount[] } {
+  const ownVote = voterId === undefined
+    ? undefined
+    : room.votes.find((vote) => vote.voterId === voterId)?.targetMemberId;
+  return {
+    ...(ownVote === undefined ? {} : { ownVote }),
+    ...(room.status === 'completed' ? { voteCounts: voteCounts(room) } : {}),
+  };
+}
+
+/** Builds the public, credential-free results view for the voting/completed phases. */
+export function toResultsView(room: Room, voterId?: string): ResultsView {
+  if (room.status !== 'voting' && room.status !== 'completed') {
+    fail('ROOM_NOT_VOTING', 'results are only available once voting has opened');
+  }
+  return {
+    id: room.id,
+    ...(room.topic ? { topic: room.topic } : {}),
+    status: room.status,
+    teamSize: room.teamSize,
+    version: room.version,
+    candidates: room.candidates.map((candidate) => ({ ...candidate })),
+    members: room.members.map((member) => ({
+      id: member.id,
+      name: member.name,
+      isHost: member.isHost,
+      picks: [...member.picks],
+    })),
+    totalVotes: room.votes.length,
+    ...voteView(room, voterId),
+  };
 }

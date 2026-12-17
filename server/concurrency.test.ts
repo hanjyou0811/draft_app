@@ -20,7 +20,7 @@ test('independent servers preserve concurrent joins and picks', async () => {
         candidateId: room.candidates[i]!.id, round: room.round, attempt: room.attempt,
       })));
     const result = await b.getRoom(host);
-    assert.equal(result.status, 'completed');
+    assert.equal(result.status, 'voting');
     assert.equal(result.members.length, 3);
   } finally { repository.close(); }
 });
