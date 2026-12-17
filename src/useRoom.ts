@@ -16,6 +16,8 @@ interface RoomController {
   updateTopic(topic: string, onSaved: () => void): Promise<void>;
   addCandidates(names: string, onAdded: () => void): Promise<void>;
   pick(candidateId: string): Promise<void>;
+  vote(targetMemberId: string): Promise<void>;
+  closeVoting(): Promise<void>;
   clearMessage(): void;
 }
 
@@ -157,6 +159,8 @@ export function useRoom(credentials: Credentials): RoomController {
           attempt: current.attempt,
         }));
     },
+    vote: (targetMemberId) => command(() => api.voteAsMember(credentials, targetMemberId)),
+    closeVoting: () => command(() => api.closeVoting(credentials)),
     clearMessage: () => setMessage(undefined),
   };
 }

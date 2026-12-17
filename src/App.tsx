@@ -5,6 +5,7 @@ import { readCredentials, readCredentialState } from './api.js';
 import { CreateRoom } from './components/CreateRoom.js';
 import { DraftRoom } from './components/DraftRoom.js';
 import { JoinRoom } from './components/JoinRoom.js';
+import { PublicResults } from './components/PublicResults.js';
 import { RoomHeader } from './components/RoomHeader.js';
 import { RoomLoading } from './components/RoomLoading.js';
 import { WaitingRoom } from './components/WaitingRoom.js';
@@ -30,7 +31,7 @@ function ActiveRoom({ credentials }: { readonly credentials: Credentials }) {
       {controller.message && <div className="global-message" role="alert"><span>{controller.message}</span><button type="button" onClick={controller.clearMessage} aria-label="メッセージを閉じる">×</button></div>}
       {controller.room.status === 'waiting'
         ? <WaitingRoom credentials={credentials} room={controller.room} syncStatus={controller.syncStatus} busy={controller.busy} onStart={() => void controller.start()} onAddCandidates={controller.addCandidates} onUpdateTopic={controller.updateTopic} topicUpdateError={controller.message} />
-        : <DraftRoom room={controller.room} syncStatus={controller.syncStatus} busy={controller.busy} onPick={(candidateId) => void controller.pick(candidateId)} />}
+        : <DraftRoom room={controller.room} syncStatus={controller.syncStatus} busy={controller.busy} onPick={(candidateId) => void controller.pick(candidateId)} onVote={(targetMemberId) => void controller.vote(targetMemberId)} onCloseVoting={() => void controller.closeVoting()} />}
     </>
   );
 }
@@ -41,7 +42,7 @@ function RoomPage({ roomId, initialCredentials }: {
 }) {
   const [credentials] = useState(() => initialCredentials ?? readCredentials(roomId));
   return credentials === undefined
-    ? <main className="center-card"><section className="paper-card"><h1>招待リンクが必要です</h1><p>ルームURLだけでは新しく参加できません。主催者から招待リンクを受け取って開いてください。</p><a href="/">トップに戻る</a></section></main>
+    ? <PublicResults roomId={roomId} />
     : <ActiveRoom credentials={credentials} />;
 }
 
