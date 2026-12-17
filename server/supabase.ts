@@ -67,7 +67,7 @@ export class SupabaseRoomRepository implements RoomRepository {
     if (row.storage_version !== 1 || row.aggregate.id !== id || row.aggregate.version !== row.version) {
       throw new Error('Stored room metadata is invalid');
     }
-    return row.aggregate;
+    return row.aggregate.votes === undefined ? { ...row.aggregate, votes: [] } : row.aggregate;
   }
 
   #row(room: Room): RoomRow {

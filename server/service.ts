@@ -2,17 +2,20 @@ import { createHash, createHmac, randomBytes, randomInt, randomUUID, timingSafeE
 
 import {
   addRoomCandidates,
+  castVote,
+  closeVoting as closeVotingAggregate,
   createRoom as createRoomAggregate,
   joinRoom as joinRoomAggregate,
   startRoom as startRoomAggregate,
   submitPick,
+  toResultsView,
   toView,
   updateRoomTopic,
 } from '../domain/draft.js';
-import type { Credentials, Room, RoomView, SavedTopic } from '../shared/types.js';
+import type { Credentials, ResultsView, Room, RoomView, SavedTopic } from '../shared/types.js';
 import { RepositoryConflictError, type RoomRepository, type StoredTopic } from './repository.js';
 
-export type ServiceErrorCode = 'ROOM_NOT_FOUND' | 'TOPIC_NOT_FOUND' | 'INVALID_TOPIC' | 'INVALID_TOPIC_OWNER' | 'UNAUTHORIZED' | 'INVITATION_REQUIRED' | 'INVITATION_NOT_FOUND' | 'INVITATION_HOST_ONLY' | 'INVITATION_NOT_WAITING';
+export type ServiceErrorCode = 'ROOM_NOT_FOUND' | 'TOPIC_NOT_FOUND' | 'INVALID_TOPIC' | 'INVALID_TOPIC_OWNER' | 'UNAUTHORIZED' | 'INVITATION_REQUIRED' | 'INVITATION_NOT_FOUND' | 'INVITATION_HOST_ONLY' | 'INVITATION_NOT_WAITING' | 'RESULTS_NOT_AVAILABLE' | 'SELF_VOTE' | 'INVALID_VOTER_TOKEN';
 
 export class ServiceError extends Error {
   constructor(readonly code: ServiceErrorCode) {
@@ -273,6 +276,48 @@ export class DraftService {
         { round: input.round, attempt: input.attempt },
         this.#chooseIndex,
       ));
+  }
+
+  async closeVoting(credentials: Credentials): Promise<RoomView> {
+    return this.#mutate(credentials, (room, memberId) => closeVotingAggregate(room, memberId));
+  }
+
+  async voteAsMember(credentials: Credentials, targetMemberId: string): Promise<RoomView> {
+    return this.#mutate(credentials, (room, memberId) => {
+      if (targetMemberId === memberId) throw new ServiceError('SELF_VOTE');
+      return castVote(room, `m:${memberId}`, targetMemberId);
+    });
+  }
+
+  async voteAnon(roomId: string, voterToken: string, targetMemberId: string): Promise<ResultsView> {
+    const voterId = this.#anonVoterId(voterToken);
+    return this.#enqueue(roomId, () => this.#retryConflict(async () => {
+      const room = await this.#requireRoom(roomId);
+      const next = castVote(room, voterId, targetMemberId);
+      if (next.version !== room.version) {
+        await this.repository.save(next, room.version);
+        this.#notify(next);
+      }
+      return toResultsView(next, voterId);
+    }));
+  }
+
+  async getResults(roomId: string, voterToken?: string): Promise<ResultsView> {
+    const voterId = voterToken === undefined ? undefined : this.#anonVoterId(voterToken);
+    return this.#enqueue(roomId, async () => {
+      const room = await this.#requireRoom(roomId);
+      if (room.status !== 'voting' && room.status !== 'completed') {
+        throw new ServiceError('RESULTS_NOT_AVAILABLE');
+      }
+      return toResultsView(room, voterId);
+    });
+  }
+
+  #anonVoterId(token: string): string {
+    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{8,200}$/u.test(token)) {
+      throw new ServiceError('INVALID_VOTER_TOKEN');
+    }
+    return `a:${hashToken(token)}`;
   }
 
   async subscribe(
