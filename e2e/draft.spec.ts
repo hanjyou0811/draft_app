@@ -94,7 +94,7 @@ test('二つのブラウザで重複指名、再指名、完成、再読み込�
   await choose(loser, '伊藤');
 
   for (const page of [host, guest]) {
-    await expect(page.getByRole('heading', { name: 'ドラフト完了' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '投票受付中' })).toBeVisible();
     await expectTeamPick(page, winnerName, '青木');
     await expectTeamPick(page, loserName, '伊藤');
   }
@@ -103,7 +103,7 @@ test('二つのブラウザで重複指名、再指名、完成、再読み込�
   await host.reload();
   await guest.reload();
   for (const page of [host, guest]) {
-    await expect(page.getByRole('heading', { name: 'ドラフト完了' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '投票受付中' })).toBeVisible();
     await expectTeamPick(page, winnerName, '青木');
     await expectTeamPick(page, loserName, '伊藤');
   }
