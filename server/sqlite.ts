@@ -44,7 +44,7 @@ export class SqliteRoomRepository implements RoomRepository {
     if (room.id !== id || room.version !== Number(row.version)) {
       throw new Error('stored room aggregate metadata does not match its payload');
     }
-    return room;
+    return room.votes === undefined ? { ...room, votes: [] } : room;
   }
 
   async create(room: Room): Promise<void> {

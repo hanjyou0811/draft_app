@@ -179,6 +179,35 @@ export async function routeApi(
     return true;
   }
 
+  const resultsMatch = /^\/api\/rooms\/([^/]+)\/results$/u.exec(pathname);
+  if (request.method === 'GET' && resultsMatch !== null) {
+    const roomId = roomIdFrom(resultsMatch);
+    const voterToken = request.headers['x-voter-token'];
+    sendJson(response, 200, await service.getResults(roomId, typeof voterToken === 'string' ? voterToken : undefined));
+    return true;
+  }
+
+  const closeVotingMatch = /^\/api\/rooms\/([^/]+)\/close-voting$/u.exec(pathname);
+  if (request.method === 'POST' && closeVotingMatch !== null) {
+    const roomId = roomIdFrom(closeVotingMatch);
+    sendJson(response, 200, await service.closeVoting({ roomId, token: bearerToken(request) }));
+    return true;
+  }
+
+  const votesMatch = /^\/api\/rooms\/([^/]+)\/votes$/u.exec(pathname);
+  if (request.method === 'POST' && votesMatch !== null) {
+    const roomId = roomIdFrom(votesMatch);
+    const body = await readJson(request);
+    const targetMemberId = requireString(body, 'targetMemberId');
+    if (request.headers.authorization !== undefined) {
+      sendJson(response, 200, await service.voteAsMember({ roomId, token: bearerToken(request) }, targetMemberId));
+      return true;
+    }
+    const voterToken = request.headers['x-voter-token'];
+    sendJson(response, 200, await service.voteAnon(roomId, typeof voterToken === 'string' ? voterToken : '', targetMemberId));
+    return true;
+  }
+
   const roomMatch = /^\/api\/rooms\/([^/]+)$/u.exec(pathname);
   if (request.method === 'GET' && roomMatch !== null) {
     const roomId = roomIdFrom(roomMatch);

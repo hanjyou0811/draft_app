@@ -60,6 +60,9 @@ export function toPublicError(error: unknown): PublicError | undefined {
     if (error.code === 'INVITATION_REQUIRED') return { status: 403, message: '参加には招待リンクが必要です。' };
     if (error.code === 'INVITATION_HOST_ONLY') return { status: 403, message: '招待を管理できるのは作成者だけです。' };
     if (error.code === 'INVITATION_NOT_WAITING') return { status: 409, message: 'この会議はすでに開始されています。' };
+    if (error.code === 'RESULTS_NOT_AVAILABLE') return { status: 403, message: 'まだ結果は公開されていません。' };
+    if (error.code === 'SELF_VOTE') return { status: 400, message: '自分のチームには投票できません。' };
+    if (error.code === 'INVALID_VOTER_TOKEN') return { status: 400, message: '投票者情報が正しくありません。' };
     if (error.code === 'INVALID_TOPIC' || error.code === 'INVALID_TOPIC_OWNER') return { status: 400, message: 'リストまたは認証情報が正しくありません。' };
     if (error.code === 'TOPIC_NOT_FOUND') return { status: 404, message: 'リストが見つかりません。' };
     return error.code === 'ROOM_NOT_FOUND'
