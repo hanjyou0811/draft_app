@@ -60,10 +60,10 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
   return (
     <form onSubmit={event => void submit(event)}>
       <fieldset className="creation-fields" disabled={busy}>
-        <label>お題名<input value={roomTopic} onChange={event => setRoomTopic(event.target.value)} placeholder="例：最強の夏フェスを組もう" maxLength={100} required /></label>
+        <label><span className="required-mark" aria-hidden="true">*</span>お題名<input value={roomTopic} onChange={event => setRoomTopic(event.target.value)} placeholder="例：最強の夏フェスを組もう" maxLength={100} required /></label>
         <div>
           <div className="field-help-row">
-            <label htmlFor="room-topic">リストを選択</label>
+            <label htmlFor="room-topic"><span className="required-mark" aria-hidden="true">*</span>リストを選択</label>
             <HelpButton label="リストの選択のヘルプ">公開のリストと、このブラウザで作成した非公開のリストを選べます。</HelpButton>
           </div>
           <select id="room-topic" value={topicId} onChange={event => setTopicId(event.target.value)} required disabled={loading || !!loadError || topics.length === 0} aria-describedby={loading || loadError || topics.length === 0 ? 'topic-list-note' : undefined}>
@@ -80,10 +80,10 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
           <div className="saved-topic-preview__heading"><strong>候補 {selectedTopic.candidates.length}項目</strong><span>{selectedTopic.isPublic ? '公開' : '非公開'}</span></div>
           <div className="saved-topic-preview__table"><table><caption className="visually-hidden">{selectedTopic.title}の候補</caption><thead><tr><th scope="col">No.</th><th scope="col">候補</th></tr></thead><tbody>{selectedTopic.candidates.map((candidate, index) => <tr key={index}><td>{index + 1}</td><td>{candidate}</td></tr>)}</tbody></table></div>
         </section>}
-        <label>プレイヤー名<input data-initial-focus value={name} onChange={event => setName(event.target.value)} placeholder="例：山田太郎" maxLength={30} required autoComplete="nickname" /></label>
+        <label><span className="required-mark" aria-hidden="true">*</span>プレイヤー名<input data-initial-focus value={name} onChange={event => setName(event.target.value)} placeholder="例：山田太郎" maxLength={30} required autoComplete="nickname" /></label>
         <div>
           <div className="field-help-row">
-            <label htmlFor="room-team-size">各チームの獲得項目数</label>
+            <label htmlFor="room-team-size"><span className="required-mark" aria-hidden="true">*</span>各チームの獲得項目数</label>
             <HelpButton label="各チームの獲得項目数のヘルプ">参加人数 × 獲得項目数以上の候補が必要です。</HelpButton>
           </div>
           <input id="room-team-size" value={teamSize} onChange={event => setTeamSize(event.target.value)} type="number" min="1" max="50" required />

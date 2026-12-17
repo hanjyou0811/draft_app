@@ -52,6 +52,7 @@ a { color: var(--primary); font-weight: 700; text-underline-offset: .2em; }
 .create-card h2 { font-size: 28px; }
 form { display: grid; gap: 20px; margin-top: 26px; }
 label { color: var(--on-surface); font-size: 13px; font-weight: 800; letter-spacing: .03em; }
+.required-mark { margin-inline-end: .15em; color: #dc2626; font-weight: 800; }
 input, textarea { width: 100%; margin-top: 7px; padding: 13px 14px; background: #fff; border: 3px solid var(--line); border-radius: 4px; outline: none; transition: transform .15s, box-shadow .15s; }
 textarea { resize: vertical; line-height: 1.6; }
 input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #00749a; outline-offset: 2px; }

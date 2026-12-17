@@ -59,7 +59,7 @@ export function JoinRoom({ inviteKey, onJoined }: {
         {info.topic && <p className="room-topic"><span>リスト</span>{info.topic}</p>}
         <p>{info.participantCount}チームが待機中です。</p>
         <form onSubmit={(event) => void submit(event)}>
-          <label>プレイヤー名<input value={name} onChange={(event) => setName(event.target.value)} maxLength={30} required autoComplete="nickname" /></label>
+          <label><span className="required-mark" aria-hidden="true">*</span>プレイヤー名<input value={name} onChange={(event) => setName(event.target.value)} maxLength={30} required autoComplete="nickname" /></label>
           {error && <p className="alert alert--error" role="alert">{error}</p>}
           <button className="room-primary-button" disabled={busy} type="submit">{busy ? '参加中…' : '参加する'}</button>
         </form>
