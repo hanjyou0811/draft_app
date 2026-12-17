@@ -35,6 +35,8 @@ const domainErrors: Record<DomainErrorCode, PublicError> = {
   INVALID_TEAM_SIZE: { status: 400, message: '獲得項目数は1〜50の整数で指定してください。' },
   ROOM_NOT_WAITING: { status: 409, message: 'この会議はすでに開始されています。' },
   ROOM_NOT_DRAFTING: { status: 409, message: '現在は指名を受け付けていません。' },
+  ROOM_NOT_VOTING: { status: 409, message: '現在は投票を受け付けていません。' },
+  VOTE_TARGET_NOT_FOUND: { status: 400, message: '投票先のチームが見つかりません。' },
   MEMBER_NOT_FOUND: { status: 401, message: '認証情報が正しくありません。' },
   CANDIDATE_EDIT_HOST_ONLY: { status: 403, message: '候補を追加できるのは主催者だけです。' },
   HOST_ONLY: { status: 400, message: '開始できるのは作成者だけです。' },
