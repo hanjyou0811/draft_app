@@ -63,7 +63,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
         <label><span className="required-mark" aria-hidden="true">*</span>お題名<input value={roomTopic} onChange={event => setRoomTopic(event.target.value)} placeholder="例：最強の夏フェスを組もう" maxLength={100} required /></label>
         <div>
           <div className="field-help-row">
-            <label htmlFor="room-topic"><span className="required-mark" aria-hidden="true">*</span>リストを選択</label>
+            <label htmlFor="room-topic"><span className="required-mark" aria-hidden="true">*</span>リスト選択</label>
             <HelpButton label="リストの選択のヘルプ">公開のリストと、このブラウザで作成した非公開のリストを選べます。</HelpButton>
           </div>
           <select id="room-topic" value={topicId} onChange={event => setTopicId(event.target.value)} required disabled={loading || !!loadError || topics.length === 0} aria-describedby={loading || loadError || topics.length === 0 ? 'topic-list-note' : undefined}>
@@ -89,7 +89,7 @@ export function CreateRoomForm({ initialTopicId, onCreateTopic, onCreated, onBus
           <input id="room-team-size" value={teamSize} onChange={event => setTeamSize(event.target.value)} type="number" min="1" max="50" required />
         </div>
         {error && <p className="alert alert--error" role="alert">{error}</p>}
-        <Button disabled={busy || loading || !!loadError || !selectedTopic || !roomTopic.trim()} type="submit">{busy ? '作成中…' : '会議を作成'}</Button>
+        <Button disabled={busy} type="submit">{busy ? '作成中…' : '会議を作成'}</Button>
       </fieldset>
     </form>
   );
