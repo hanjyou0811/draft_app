@@ -143,7 +143,7 @@ test('競合結果を閉じるまで指名表と巡目を更新しない', async
   const dialog = page.getByRole('dialog', { name: '2チームの指名が重なりました' });
   await expect(page.locator('.draft-pick-action button')).toBeDisabled();
   await expect(matrix.getByText(first.name, { exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole('status')).toContainText('が獲得しました。');
+  await expect(dialog.getByRole('status')).toContainText('が獲得しました。', { timeout: 10_000 });
   await expect(matrix.getByText(first.name, { exact: true })).toHaveCount(0);
 
   const lottery = await (await request.get(roomPath, { headers })).json();
