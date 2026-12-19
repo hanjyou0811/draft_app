@@ -1,12 +1,40 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Outcome, RoomView } from '../../shared/types.js';
+import type { Candidate, Outcome, RoomStatus } from '../../shared/types.js';
+import type { VoteRank } from '../voteRanks.js';
 
 const REVEAL_DURATION_MS = 1150;
 
-export function DraftMatrix({ room, revealHistory, concealReveal }: {
-  readonly room: RoomView;
+/** The room fields the matrix reads; satisfied by both RoomView and the public results view. */
+export interface MatrixRoom {
+  readonly status: RoomStatus;
+  readonly round: number;
+  readonly attempt: number;
+  readonly teamSize: number;
+  readonly ownMemberId?: string | undefined;
+  readonly candidates: readonly Candidate[];
+  readonly members: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly picks: readonly string[];
+    readonly submitted?: boolean;
+  }[];
+  readonly history: readonly Outcome[];
+}
+
+/** Turns the team headers into vote buttons (voting) or rank badges (completed). */
+export interface MatrixVote {
+  readonly ownVote?: string | undefined;
+  readonly ranks?: ReadonlyMap<string, VoteRank> | undefined;
+  readonly disabled: boolean;
+  /** Omitted once voting is closed. */
+  readonly onVote?: ((memberId: string) => void) | undefined;
+}
+
+export function DraftMatrix({ room, revealHistory, concealReveal, vote }: {
+  readonly room: MatrixRoom;
   readonly revealHistory: readonly Outcome[];
   readonly concealReveal: boolean;
+  readonly vote?: MatrixVote | undefined;
 }) {
   const [historyCell, setHistoryCell] = useState<{ round: number; memberId: string }>();
   const historyDialog = useRef<HTMLDialogElement>(null);
@@ -64,13 +92,35 @@ export function DraftMatrix({ room, revealHistory, concealReveal }: {
     <>
       <div ref={scrollRef} className="draft-matrix-scroll" role="region" aria-label="ドラフト結果の表" tabIndex={0}>
         <table className="draft-matrix" aria-label="ドラフト結果" style={{ minWidth: `${12 + room.members.length * 162}px` }}>
-          <thead><tr>{room.members.map(member => (
-            <th key={member.id} scope="col" data-own={member.id === room.ownMemberId ? 'true' : undefined} aria-label={`${member.name}のチーム`}>
-              <span className="draft-matrix__team">
-                <strong>{member.name}</strong>{member.id === room.ownMemberId}
-              </span>
-            </th>
-          ))}</tr></thead>
+          <thead><tr>{room.members.map(member => {
+            const own = member.id === room.ownMemberId;
+            const rank = vote?.ranks?.get(member.id);
+            const voted = vote?.ownVote === member.id;
+            const onVote = own ? undefined : vote?.onVote;
+            return (
+              <th key={member.id} scope="col" data-own={own ? 'true' : undefined} data-rank={rank?.rank} aria-label={`${member.name}のチーム`}>
+                {rank && <span className="draft-matrix__rank">{rank.rank}位<small>{rank.count}票</small></span>}
+                {onVote ? (
+                  <button
+                    type="button"
+                    className="draft-matrix__team draft-matrix__team--vote"
+                    aria-label={`${member.name}に投票`}
+                    aria-pressed={voted}
+                    disabled={vote?.disabled}
+                    onClick={() => onVote(member.id)}
+                  >
+                    <strong>{member.name}</strong>
+                    {voted && <span className="draft-matrix__voted" aria-hidden="true">投票中</span>}
+                  </button>
+                ) : (
+                  <span className="draft-matrix__team">
+                    <strong>{member.name}</strong>
+                    {voted && <span className="draft-matrix__voted">投票済み</span>}
+                  </span>
+                )}
+              </th>
+            );
+          })}</tr></thead>
           <tbody>{Array.from({ length: room.teamSize }, (_, index) => {
             const round = index + 1;
             const current = room.status === 'drafting' && room.round === round;

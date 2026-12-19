@@ -6,7 +6,8 @@ import { DraftConflictReveal } from './DraftConflictReveal.js';
 import { DraftMatrix } from './DraftMatrix.js';
 import { RoomHeader } from './RoomHeader.js';
 import { History } from './History.js';
-import { VotingPanel } from './VotingPanel.js';
+import { ResultsHeading } from './ResultsHeading.js';
+import { rankVotes } from '../voteRanks.js';
 
 interface DraftRoomProps {
   readonly room: RoomView;
@@ -45,34 +46,40 @@ export function DraftRoom({ room: incomingRoom, syncStatus, busy, onPick, onVote
   const latestOutcomes = latest ? room.history.filter(outcome => outcome.round === latest.round && outcome.attempt === latest.attempt) : [];
   const candidateNames = new Map(room.candidates.map(candidate => [candidate.id, candidate.name]));
   const memberNames = new Map(room.members.map(member => [member.id, member.name]));
+  const voteRanks = useMemo(() => (completed && room.voteCounts ? rankVotes(room.voteCounts) : undefined), [completed, room.voteCounts]);
 
   return (
     <main className="room-workspace draft-workspace">
       <RoomHeader room={room} syncStatus={syncStatus} />
       <div className={`draft-content ${resultsPhase ? 'draft-content--completed' : ''}`}>
         <section className="draft-board" aria-labelledby="draft-title">
-          <div className="draft-board__heading">
-            <h1 id="draft-title" className={room.status === 'voting' ? 'draft-heading--voting' : undefined}>{completed ? 'ドラフト完了' : room.status === 'voting' ? '投票受付中' : `第${room.round}巡`}</h1>
-            {!resultsPhase && <p>{room.attempt > 1 ? `再指名${room.attempt - 1}回目` : `参加者 ${room.members.length}人 · 各チーム ${room.teamSize}項目`}</p>}
-          </div>
-          <DraftMatrix room={room} revealHistory={incomingRoom.history} concealReveal={awaitingConflict} />
-          {resultsPhase && (
-            <VotingPanel
-              status={room.status === 'completed' ? 'completed' : 'voting'}
-              teamSize={room.teamSize}
-              candidates={room.candidates}
-              members={room.members}
+          {resultsPhase ? (
+            <ResultsHeading
+              completed={completed}
               totalVotes={room.totalVotes}
-              {...(room.ownVote === undefined ? {} : { ownVote: room.ownVote })}
-              {...(room.voteCounts === undefined ? {} : { voteCounts: room.voteCounts })}
-              ownMemberId={room.ownMemberId}
-              isHost={own?.isHost ?? false}
+              ownVoteName={room.ownVote === undefined ? undefined : memberNames.get(room.ownVote)}
+              isParticipant
               busy={busy}
               disabled={syncStatus !== 'synced'}
-              onVote={onVote}
-              onCloseVoting={onCloseVoting}
+              onCloseVoting={own?.isHost ? onCloseVoting : undefined}
             />
+          ) : (
+            <div className="draft-board__heading">
+              <h1 id="draft-title">第{room.round}巡</h1>
+              <p>{room.attempt > 1 ? `再指名${room.attempt - 1}回目` : `参加者 ${room.members.length}人 · 各チーム ${room.teamSize}項目`}</p>
+            </div>
           )}
+          <DraftMatrix
+            room={room}
+            revealHistory={incomingRoom.history}
+            concealReveal={awaitingConflict}
+            vote={resultsPhase ? {
+              ownVote: room.ownVote,
+              ranks: voteRanks,
+              disabled: syncStatus !== 'synced' || busy,
+              onVote: completed ? undefined : onVote,
+            } : undefined}
+          />
         </section>
         {!resultsPhase && (
           <section className="draft-picker" aria-labelledby="picker-title">

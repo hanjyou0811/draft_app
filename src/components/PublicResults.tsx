@@ -1,10 +1,19 @@
+import { useMemo } from 'react';
+
 import { usePublicResults } from '../usePublicResults.js';
+import { rankVotes } from '../voteRanks.js';
+import { DraftMatrix, type MatrixRoom } from './DraftMatrix.js';
+import { ResultsHeading } from './ResultsHeading.js';
 import { RoomLoading } from './RoomLoading.js';
-import { VotingPanel } from './VotingPanel.js';
 import '../room-workspace.css';
 
 export function PublicResults({ roomId }: { readonly roomId: string }) {
   const controller = usePublicResults(roomId);
+  const results = controller.results;
+  const voteRanks = useMemo(
+    () => (results?.status === 'completed' && results.voteCounts ? rankVotes(results.voteCounts) : undefined),
+    [results],
+  );
 
   if (controller.phase === 'notfound') {
     return (
@@ -30,12 +39,20 @@ export function PublicResults({ roomId }: { readonly roomId: string }) {
     );
   }
 
-  if (controller.phase === 'loading' || controller.results === undefined) {
+  if (controller.phase === 'loading' || results === undefined) {
     return <RoomLoading message="結果を読み込んでいます…" />;
   }
 
-  const results = controller.results;
   const completed = results.status === 'completed';
+  const matrixRoom: MatrixRoom = {
+    status: results.status,
+    round: results.teamSize,
+    attempt: 1,
+    teamSize: results.teamSize,
+    candidates: results.candidates,
+    members: results.members,
+    history: [],
+  };
 
   return (
     <main className="room-workspace draft-workspace">
@@ -53,21 +70,24 @@ export function PublicResults({ roomId }: { readonly roomId: string }) {
       )}
       <div className="draft-content draft-content--completed">
         <section className="draft-board" aria-labelledby="draft-title">
-          <div className="draft-board__heading">
-            <h1 id="draft-title" className={completed ? undefined : 'draft-heading--voting'}>{completed ? 'ドラフト完了' : '投票受付中'}</h1>
-            <p>各チームのドラフト結果{completed ? 'と順位' : 'を見て投票できます'}</p>
-          </div>
-          <VotingPanel
-            status={completed ? 'completed' : 'voting'}
-            teamSize={results.teamSize}
-            candidates={results.candidates}
-            members={results.members}
+          <ResultsHeading
+            completed={completed}
             totalVotes={results.totalVotes}
-            {...(results.ownVote === undefined ? {} : { ownVote: results.ownVote })}
-            {...(results.voteCounts === undefined ? {} : { voteCounts: results.voteCounts })}
-            isHost={false}
+            ownVoteName={results.members.find(member => member.id === results.ownVote)?.name}
+            isParticipant={false}
             busy={controller.busy}
-            onVote={(targetMemberId) => void controller.vote(targetMemberId)}
+            disabled={false}
+          />
+          <DraftMatrix
+            room={matrixRoom}
+            revealHistory={[]}
+            concealReveal={false}
+            vote={{
+              ownVote: results.ownVote,
+              ranks: voteRanks,
+              disabled: controller.busy,
+              onVote: completed ? undefined : (targetMemberId) => void controller.vote(targetMemberId),
+            }}
           />
         </section>
       </div>
