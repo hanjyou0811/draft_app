@@ -392,7 +392,7 @@
 .draft-matrix__rank small { color: #5d5a54; font-size: 12px; font-weight: 700; }
 .draft-matrix thead th[data-rank="1"] .draft-matrix__team { background: #ffd84d; box-shadow: 3px 3px 0 #171717; }
 /* The subset display font lacks these glyphs (#45); keep each label in one consistent face. */
-.draft-board__heading .results-heading__voting, .results-heading__close { font-family: "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-weight: 900; }
+.draft-board__heading .results-heading__title, .results-heading__close { font-family: "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-weight: 900; }
 @media (prefers-reduced-motion: reduce) {
   .draft-matrix__team--vote { transition: none; }
   .draft-matrix__team--vote:hover:not(:disabled), .draft-matrix__team--vote:focus-visible { transform: none; }
