@@ -21,7 +21,8 @@ test('ルームURLだけでは参加できず、招待リンクの参加後は�
   try {
     const guest = await context.newPage();
     await guest.goto(roomUrl);
-    await expect(guest.getByRole('heading', { name: '招待リンクが必要です' })).toBeVisible();
+    await expect(guest.getByRole('heading', { name: 'まだ結果は公開されていません' })).toBeVisible();
+    await expect(guest.getByText('主催者から招待リンクを受け取ってください')).toBeVisible();
     await expect(guest.getByRole('button', { name: '参加する', exact: true })).toHaveCount(0);
     const blocked = await guest.request.post(`/api/rooms/${credentials.roomId}/join`, { data: { name: '招待なし' } });
     expect(blocked.status()).toBe(403);
