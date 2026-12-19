@@ -30,7 +30,7 @@ export function DraftRoom({ room: incomingRoom, syncStatus, busy, onPick }: Draf
   const picked = useMemo(() => new Set(room.members.flatMap(member => member.picks)), [room.members]);
   const own = room.members.find(member => member.id === room.ownMemberId);
   const eligible = room.eligibleMemberIds.includes(room.ownMemberId);
-  const completed = room.status === 'completed';
+  const completed = room.status === 'completed' || room.status === 'voting';
   const locked = awaitingConflict || completed || room.ownSubmission !== undefined || !eligible || syncStatus !== 'synced' || busy;
   const selectedCandidate = room.candidates.find(candidate => candidate.id === (room.ownSubmission?.candidateId ?? (!eligible ? own?.picks.at(-1) : selected)));
   const canSubmit = !locked && !!selectedCandidate && !picked.has(selectedCandidate.id);
