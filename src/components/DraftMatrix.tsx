@@ -78,6 +78,16 @@ export function DraftMatrix({ room, revealHistory, concealReveal, vote }: {
     const bounds = ownHeader.getBoundingClientRect();
     if (bounds.left < frame.left || bounds.right > frame.right) scroll.scrollLeft += bounds.left - frame.left - 12;
   }, [room.ownMemberId]);
+  const ranks = vote?.ranks;
+  // Once voting closes, order teams by rank from the left (ties keep seat order).
+  const members = ranks
+    ? [...room.members].sort((a, b) => (ranks.get(a.id)?.rank ?? 0) - (ranks.get(b.id)?.rank ?? 0))
+    : room.members;
+  const ranked = ranks !== undefined;
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (ranked && scroll) scroll.scrollLeft = 0;
+  }, [ranked]);
   const candidateNames = new Map(room.candidates.map(candidate => [candidate.id, candidate.name]));
   const revealByCell = new Map<string, Outcome>();
   for (const outcome of revealOutcomes) {
@@ -91,8 +101,8 @@ export function DraftMatrix({ room, revealHistory, concealReveal, vote }: {
   return (
     <>
       <div ref={scrollRef} className="draft-matrix-scroll" role="region" aria-label="ドラフト結果の表" tabIndex={0}>
-        <table className="draft-matrix" aria-label="ドラフト結果" style={{ minWidth: `${12 + room.members.length * 162}px` }}>
-          <thead><tr>{room.members.map(member => {
+        <table className="draft-matrix" aria-label="ドラフト結果" style={{ minWidth: `${12 + members.length * 162}px` }}>
+          <thead><tr>{members.map(member => {
             const own = member.id === room.ownMemberId;
             const rank = vote?.ranks?.get(member.id);
             const voted = vote?.ownVote === member.id;
@@ -125,7 +135,7 @@ export function DraftMatrix({ room, revealHistory, concealReveal, vote }: {
             const round = index + 1;
             const current = room.status === 'drafting' && room.round === round;
             return <tr key={round} aria-label={`第${round}巡`} aria-current={current ? 'step' : undefined}>
-              {room.members.map(member => {
+              {members.map(member => {
                 const candidateId = member.picks[index];
                 const own = member.id === room.ownMemberId;
                 const status = current ? member.submitted ? '指名済み' : own && room.attempt > 1 ? '再指名待ち' : '選択中' : '—';
