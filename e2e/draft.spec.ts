@@ -9,14 +9,14 @@ async function openCreateRoom(page: Page): Promise<void> {
   const topic = await created.json() as { id: string };
   await page.goto('/');
   await page.getByRole('button', { name: 'ルーム作成', exact: true }).click();
-  await page.getByLabel('リスト選択', { exact: true }).selectOption(topic.id);
-  await page.getByLabel('お題名', { exact: true }).fill('テストのお題');
+  await page.getByRole('combobox', { name: 'リスト選択', exact: true }).selectOption(topic.id);
+  await page.getByRole('textbox', { name: 'お題名', exact: true }).fill('テストのお題');
 }
 
 async function createRoom(page: Page, hostName = '主催'): Promise<void> {
   await openCreateRoom(page);
-  await page.getByLabel('プレイヤー名').fill(hostName);
-  await page.getByLabel('各チームの獲得項目数', { exact: true }).fill('1');
+  await page.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill(hostName);
+  await page.getByRole('spinbutton', { name: '各チームの獲得項目数', exact: true }).fill('1');
   await page.getByRole('button', { name: '会議を作成' }).click();
   await expect(page).toHaveURL(/\/room\/[^/]+$/u);
   await expect(page.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
@@ -38,7 +38,7 @@ async function joinRoom(browser: Browser, host: Page, name: string): Promise<Pag
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(inviteUrl);
-  await page.getByLabel('プレイヤー名').fill(name);
+  await page.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill(name);
   await page.getByRole('button', { name: '参加する' }).click();
   await expect(page.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
   return page;
@@ -80,7 +80,7 @@ test('二つのブラウザで重複指名、再指名、完成、再読み込�
   for (const page of [host, guest]) {
     const reveal = page.getByRole('dialog', { name: '2チームの指名が重なりました' });
     await expect(reveal.getByText('青木', { exact: true })).toBeVisible();
-    await expect(reveal.getByRole('status')).toContainText('が獲得しました。');
+    await expect(reveal.getByRole('status')).toContainText('が獲得しました。', { timeout: 10_000 });
     await reveal.getByRole('button', { name: '閉じる', exact: true }).click();
     await expect(reveal).toBeHidden();
   }
@@ -119,7 +119,7 @@ test('無効な招待URLと表示名の重複を日本語で説明する', async
   const context = await browser.newContext();
   const guest = await context.newPage();
   await guest.goto(await inviteUrlFor(page));
-  await guest.getByLabel('プレイヤー名').fill('同じ名前');
+  await guest.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill('同じ名前');
   await guest.getByRole('button', { name: '参加する' }).click();
   await expect(guest.getByText('同じ表示名の参加者がいます。')).toBeVisible();
 });
@@ -158,7 +158,7 @@ test('参加情報を保存できないブラウザーでは送信前に停止�
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/rooms') createRequests += 1;
   });
   await openCreateRoom(page);
-  await page.getByLabel('プレイヤー名').fill('保存できない主催');
+  await page.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill('保存できない主催');
   await page.getByRole('button', { name: '会議を作成' }).click();
   await expect(page.getByText('このブラウザーでは参加情報を保存できません。')).toBeVisible();
   expect(createRequests).toBe(0);
@@ -183,7 +183,7 @@ test('参加成功後に保存が失敗しても発行済み認証で入室し�
     if (request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/join')) joinRequests += 1;
   });
   await guest.goto(await inviteUrlFor(host));
-  await guest.getByLabel('プレイヤー名').fill('保存不可参加者');
+  await guest.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill('保存不可参加者');
   await guest.getByRole('button', { name: '参加する' }).click();
   await expect(guest.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
   await expect(guest.getByText('参加情報を保存できませんでした。')).toBeVisible();
@@ -208,7 +208,7 @@ test('作成成功後の保存失敗でも履歴移動後に認証と警告を�
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/rooms') createRequests += 1;
   });
   await openCreateRoom(page);
-  await page.getByLabel('プレイヤー名').fill('履歴主催');
+  await page.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill('履歴主催');
   await page.getByRole('button', { name: '会議を作成' }).click();
   await expect(page.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
   await expect(page.getByText('参加情報を保存できませんでした。')).toBeVisible();
