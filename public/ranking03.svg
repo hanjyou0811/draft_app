@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 58">
+  <title>3位</title>
+  <path d="M11 2h11l6 22H17z" fill="#ff608d" stroke="#171717" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M37 2H26l-6 22h11z" fill="#1b63ff" stroke="#171717" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="24" cy="38" r="17" fill="#e9a36b" stroke="#171717" stroke-width="2.5"/>
+  <circle cx="24" cy="38" r="12" fill="none" stroke="#a8642d" stroke-width="2"/>
+  <text x="24" y="44.5" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="17" font-weight="900" fill="#171717">3</text>
+</svg>
