@@ -83,7 +83,7 @@ test('ドラフト後に参加者と公開閲覧者がプレイヤー名を押�
   await host.getByRole('button', { name: '投票を締め切る' }).click();
 
   for (const page of [host, guest, viewer]) {
-    await expect(page.getByRole('heading', { name: 'ドラフト完了', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '結果発表', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /に投票$/u })).toHaveCount(0);
     // Medals stand in for the rank text, so the rank is read from their alt text.
     const columns = page.getByRole('columnheader');
