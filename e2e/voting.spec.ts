@@ -9,10 +9,10 @@ async function createRoom(page: Page): Promise<void> {
   const topic = await created.json() as { id: string };
   await page.goto('/');
   await page.getByRole('button', { name: 'ルーム作成', exact: true }).click();
-  await page.getByLabel('リスト選択', { exact: true }).selectOption(topic.id);
-  await page.getByLabel('お題名', { exact: true }).fill('投票のお題');
-  await page.getByLabel('プレイヤー名').fill('主催');
-  await page.getByLabel('各チームの獲得項目数', { exact: true }).fill('1');
+  await page.getByRole('combobox', { name: 'リスト選択', exact: true }).selectOption(topic.id);
+  await page.getByRole('textbox', { name: 'お題名', exact: true }).fill('投票のお題');
+  await page.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill('主催');
+  await page.getByRole('spinbutton', { name: '各チームの獲得項目数', exact: true }).fill('1');
   await page.getByRole('button', { name: '会議を作成' }).click();
   await expect(page).toHaveURL(/\/room\/[^/]+$/u);
   await expect(page.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
@@ -31,7 +31,7 @@ async function invite(host: Page): Promise<string> {
 async function join(browser: Browser, inviteUrl: string, name: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await page.goto(inviteUrl);
-  await page.getByLabel('プレイヤー名').fill(name);
+  await page.getByRole('textbox', { name: 'プレイヤー名', exact: true }).fill(name);
   await page.getByRole('button', { name: '参加する' }).click();
   await expect(page.getByRole('heading', { name: 'ドラフト待機室' })).toBeVisible();
   return page;
@@ -42,7 +42,13 @@ async function choose(page: Page, candidate: string): Promise<void> {
   await page.getByRole('button', { name: '指名を確定' }).click();
 }
 
-test('ドラフト後に参加者と公開閲覧者が投票し、主催者が締め切ると順位が確定する', async ({ page: host, browser }) => {
+async function vote(page: Page, teamName: string): Promise<void> {
+  const button = page.getByRole('button', { name: `${teamName}に投票`, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+}
+
+test('ドラフト後に参加者と公開閲覧者がプレイヤー名を押して投票し、主催者が締め切ると順位が出る', async ({ page: host, browser }) => {
   await createRoom(host);
   const inviteUrl = await invite(host);
   const guest = await join(browser, inviteUrl, '参加者');
@@ -53,33 +59,37 @@ test('ドラフト後に参加者と公開閲覧者が投票し、主催者が�
   await choose(guest, '伊藤');
 
   for (const page of [host, guest]) {
-    await expect(page.getByRole('heading', { name: '投票受付中' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '投票', exact: true })).toBeVisible();
   }
 
   // A non-participant opens the same room URL with no stored credentials.
-  const roomUrl = host.url();
   const viewer = await (await browser.newContext()).newPage();
-  await viewer.goto(roomUrl);
-  await expect(viewer.getByRole('heading', { name: '投票受付中' })).toBeVisible();
+  await viewer.goto(host.url());
+  await expect(viewer.getByRole('heading', { name: '投票', exact: true })).toBeVisible();
   await expect(viewer.getByText('青木', { exact: true })).toBeVisible();
 
-  // Host cannot vote for their own team.
+  // Participants cannot vote for their own team; only the host can close voting.
   await expect(host.getByText('自分のチームには投票できません')).toBeVisible();
+  await expect(host.getByRole('button', { name: '主催に投票', exact: true })).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: '投票を締め切る' })).toHaveCount(0);
+  await expect(viewer.getByRole('button', { name: '投票を締め切る' })).toHaveCount(0);
 
-  // Two votes for 主催 (guest + public viewer) and one for 参加者 (host).
-  await viewer.getByRole('button', { name: '主催に投票', exact: true }).click();
-  await expect(viewer.getByRole('button', { name: '投票中', exact: true })).toBeVisible();
-  await guest.getByRole('button', { name: '主催に投票', exact: true }).click();
-  await host.getByRole('button', { name: '参加者に投票', exact: true }).click();
+  // Two votes for 主催 (public viewer + guest) and one for 参加者 (host).
+  await vote(viewer, '主催');
+  await vote(guest, '主催');
+  await vote(host, '参加者');
+  await expect(host.getByText('現在 3票')).toBeVisible();
 
-  // Host closes voting; the ranking is revealed to everyone, including the public viewer.
-  await host.getByRole('button', { name: /投票を締め切って結果を発表/ }).click();
+  await host.getByRole('button', { name: '投票を締め切る' }).click();
 
   for (const page of [host, guest, viewer]) {
-    await expect(page.getByRole('heading', { name: 'ドラフト完了' })).toBeVisible();
-    const winner = page.locator('.voting-card--winner');
-    await expect(winner).toContainText('主催のチーム');
+    await expect(page.getByRole('heading', { name: 'ドラフト完了', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /に投票$/u })).toHaveCount(0);
+    const winner = page.getByRole('columnheader', { name: '主催のチーム', exact: true });
     await expect(winner).toContainText('1位');
     await expect(winner).toContainText('2票');
+    const runnerUp = page.getByRole('columnheader', { name: '参加者のチーム', exact: true });
+    await expect(runnerUp).toContainText('2位');
+    await expect(runnerUp).toContainText('1票');
   }
 });
