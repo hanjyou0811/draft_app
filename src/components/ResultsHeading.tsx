@@ -16,7 +16,7 @@ export function ResultsHeading({ completed, totalVotes, ownVoteName, isParticipa
       : `プレイヤー名を押して投票${isParticipant ? '（自分のチームには投票できません）' : ''} · 現在 ${totalVotes}票`;
   return (
     <div className="draft-board__heading">
-      <h1 id="draft-title" className={completed ? undefined : 'results-heading__voting'}>{completed ? 'ドラフト完了' : '投票'}</h1>
+      <h1 id="draft-title" className="results-heading__title">{completed ? '結果発表' : '投票'}</h1>
       <p role="status" aria-live="polite">{summary}</p>
       {!completed && onCloseVoting && (
         <button className="room-primary-button results-heading__close" type="button" disabled={disabled || busy} onClick={onCloseVoting}>
