@@ -6,15 +6,19 @@ import { DraftConflictReveal } from './DraftConflictReveal.js';
 import { DraftMatrix } from './DraftMatrix.js';
 import { RoomHeader } from './RoomHeader.js';
 import { History } from './History.js';
+import { ResultsHeading } from './ResultsHeading.js';
+import { rankVotes } from '../voteRanks.js';
 
 interface DraftRoomProps {
   readonly room: RoomView;
   readonly syncStatus: SyncStatus;
   readonly busy: boolean;
   readonly onPick: (candidateId: string) => void;
+  readonly onVote: (targetMemberId: string) => void;
+  readonly onCloseVoting: () => void;
 }
 
-export function DraftRoom({ room: incomingRoom, syncStatus, busy, onPick }: DraftRoomProps) {
+export function DraftRoom({ room: incomingRoom, syncStatus, busy, onPick, onVote, onCloseVoting }: DraftRoomProps) {
   const [displayedRoom, setDisplayedRoom] = useState(incomingRoom);
   const awaitingConflict = incomingRoom.history.slice(displayedRoom.history.length)
     .some(outcome => outcome.memberIds.length > 1);
@@ -30,8 +34,9 @@ export function DraftRoom({ room: incomingRoom, syncStatus, busy, onPick }: Draf
   const picked = useMemo(() => new Set(room.members.flatMap(member => member.picks)), [room.members]);
   const own = room.members.find(member => member.id === room.ownMemberId);
   const eligible = room.eligibleMemberIds.includes(room.ownMemberId);
-  const completed = room.status === 'completed' || room.status === 'voting';
-  const locked = awaitingConflict || completed || room.ownSubmission !== undefined || !eligible || syncStatus !== 'synced' || busy;
+  const completed = room.status === 'completed';
+  const resultsPhase = room.status === 'voting' || completed;
+  const locked = awaitingConflict || resultsPhase || room.ownSubmission !== undefined || !eligible || syncStatus !== 'synced' || busy;
   const selectedCandidate = room.candidates.find(candidate => candidate.id === (room.ownSubmission?.candidateId ?? (!eligible ? own?.picks.at(-1) : selected)));
   const canSubmit = !locked && !!selectedCandidate && !picked.has(selectedCandidate.id);
   const latestOwnPick = room.candidates.find(candidate => candidate.id === own?.picks.at(-1))?.name;
@@ -41,19 +46,42 @@ export function DraftRoom({ room: incomingRoom, syncStatus, busy, onPick }: Draf
   const latestOutcomes = latest ? room.history.filter(outcome => outcome.round === latest.round && outcome.attempt === latest.attempt) : [];
   const candidateNames = new Map(room.candidates.map(candidate => [candidate.id, candidate.name]));
   const memberNames = new Map(room.members.map(member => [member.id, member.name]));
+  const voteRanks = useMemo(() => (completed && room.voteCounts ? rankVotes(room.voteCounts) : undefined), [completed, room.voteCounts]);
 
   return (
     <main className="room-workspace draft-workspace">
       <RoomHeader room={room} syncStatus={syncStatus} />
-      <div className={`draft-content ${completed ? 'draft-content--completed' : ''}`}>
+      <div className={`draft-content ${resultsPhase ? 'draft-content--completed' : ''}`}>
         <section className="draft-board" aria-labelledby="draft-title">
-          <div className="draft-board__heading">
-            <h1 id="draft-title">{completed ? 'ドラフト完了' : `第${room.round}巡`}</h1>
-            {!completed && <p>{room.attempt > 1 ? `再指名${room.attempt - 1}回目` : `参加者 ${room.members.length}人 · 各チーム ${room.teamSize}項目`}</p>}
-          </div>
-          <DraftMatrix room={room} revealHistory={incomingRoom.history} concealReveal={awaitingConflict} />
+          {resultsPhase ? (
+            <ResultsHeading
+              completed={completed}
+              totalVotes={room.totalVotes}
+              ownVoteName={room.ownVote === undefined ? undefined : memberNames.get(room.ownVote)}
+              isParticipant
+              busy={busy}
+              disabled={syncStatus !== 'synced'}
+              onCloseVoting={own?.isHost ? onCloseVoting : undefined}
+            />
+          ) : (
+            <div className="draft-board__heading">
+              <h1 id="draft-title">第{room.round}巡</h1>
+              <p>{room.attempt > 1 ? `再指名${room.attempt - 1}回目` : `参加者 ${room.members.length}人 · 各チーム ${room.teamSize}項目`}</p>
+            </div>
+          )}
+          <DraftMatrix
+            room={room}
+            revealHistory={incomingRoom.history}
+            concealReveal={awaitingConflict}
+            vote={resultsPhase ? {
+              ownVote: room.ownVote,
+              ranks: voteRanks,
+              disabled: syncStatus !== 'synced' || busy,
+              onVote: completed ? undefined : onVote,
+            } : undefined}
+          />
         </section>
-        {!completed && (
+        {!resultsPhase && (
           <section className="draft-picker" aria-labelledby="picker-title">
             <h2 id="picker-title">候補を選ぶ</h2>
             <label className="visually-hidden" htmlFor="candidate-search">候補を検索</label>

@@ -372,7 +372,31 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   gap: 0;
 }
-.draft-content--completed .draft-board { padding-right: 0; }
+.draft-content--completed .draft-board { padding-right: 0; overflow-y: auto; overscroll-behavior: contain; }
+.draft-content--completed .draft-matrix-scroll { flex: 0 1 auto; overflow: visible; }
+
+/* Post-draft voting on the matrix: team headers become vote buttons, then rank badges. */
+.draft-matrix__team:has(.draft-matrix__voted) { position: relative; }
+.draft-matrix__team--vote { position: relative; font: inherit; color: inherit; cursor: pointer; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1), box-shadow .16s; }
+.draft-matrix__team--vote:hover:not(:disabled), .draft-matrix__team--vote:focus-visible { transform: scale(1.14); box-shadow: 3px 3px 0 #171717; }
+.draft-matrix__team--vote:active:not(:disabled) { transform: scale(1.04); box-shadow: 1px 1px 0 #171717; }
+.draft-matrix__team--vote[aria-pressed="true"], .draft-matrix__team--vote[aria-pressed="true"]:hover { background: var(--brand-color); }
+.draft-matrix__team--vote:disabled { cursor: default; }
+.draft-matrix__voted { position: absolute; top: -10px; right: -18px; padding: 1px 6px; border: 1.5px solid #171717; border-radius: 999px; background: #fff; font-size: 10px; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.draft-matrix__rank { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 6px; font-size: 15px; font-weight: 900; }
+.draft-matrix__medal { display: block; width: 46px; height: auto; }
+.draft-matrix thead th[data-rank="1"] .draft-matrix__medal { width: 58px; }
+/* 4th place and below sit in the same slot as the medals; the top padding skips the ribbon. */
+.draft-matrix__place { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 46px; height: 56px; padding-top: 18px; font-size: 18px; font-weight: 900; line-height: 1; white-space: nowrap; }
+.draft-matrix thead th[data-rank] { vertical-align: bottom; }
+.draft-matrix__rank small { color: #5d5a54; font-size: 12px; font-weight: 700; }
+.draft-matrix thead th[data-rank="1"] .draft-matrix__team { background: #ffd84d; box-shadow: 3px 3px 0 #171717; }
+/* The subset display font lacks these glyphs (#45); keep each label in one consistent face. */
+.draft-board__heading .results-heading__voting, .results-heading__close { font-family: "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-weight: 900; }
+@media (prefers-reduced-motion: reduce) {
+  .draft-matrix__team--vote { transition: none; }
+  .draft-matrix__team--vote:hover:not(:disabled), .draft-matrix__team--vote:focus-visible { transform: none; }
+}
 
 .invitation-link-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 7px; }
 .invitation-link-field input { min-width: 0; margin: 0; font-size: 13px; }

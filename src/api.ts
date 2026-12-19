@@ -1,4 +1,4 @@
-import type { Credentials, RoomStatus, RoomView, SavedTopic, InvitationLink } from '../shared/types.js';
+import type { Credentials, ResultsView, RoomStatus, RoomView, SavedTopic, InvitationLink } from '../shared/types.js';
 
 export interface RoomInfo {
   readonly topic?: string;
@@ -107,6 +107,27 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const authorization = (token: string): HeadersInit => ({ authorization: `Bearer ${token}` });
 
+const voterKey = (roomId: string) => `draft-room:voter:${roomId}`;
+const memoryVoterTokens = new Map<string, string>();
+
+/** A persistent per-room anonymous voter token (one vote per browser). */
+export function voterToken(roomId: string): string {
+  const retained = memoryVoterTokens.get(roomId);
+  if (retained !== undefined) return retained;
+  let token: string | null = null;
+  try {
+    token = localStorage.getItem(voterKey(roomId));
+  } catch {
+    // Fall back to an in-memory token when storage is unavailable.
+  }
+  if (token === null || !/^[A-Za-z0-9_-]{8,200}$/u.test(token)) {
+    token = crypto.randomUUID();
+    try { localStorage.setItem(voterKey(roomId), token); } catch { /* keep in memory only */ }
+  }
+  memoryVoterTokens.set(roomId, token);
+  return token;
+}
+
 const topicOwnerKey = 'draft-room:topic-owner';
 const topicOwnerPattern = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}){2}$/iu;
 
@@ -167,6 +188,22 @@ export const api = {
     headers: authorization(token),
     body: JSON.stringify(body),
   }),
+  voteAsMember: ({ roomId, token }: Credentials, targetMemberId: string) => request<RoomView>(
+    `/api/rooms/${encodeURIComponent(roomId)}/votes`,
+    { method: 'POST', headers: authorization(token), body: JSON.stringify({ targetMemberId }) },
+  ),
+  closeVoting: ({ roomId, token }: Credentials) => request<RoomView>(
+    `/api/rooms/${encodeURIComponent(roomId)}/close-voting`,
+    { method: 'POST', headers: authorization(token) },
+  ),
+  getResults: (roomId: string) => request<ResultsView>(
+    `/api/rooms/${encodeURIComponent(roomId)}/results`,
+    { headers: { 'x-voter-token': voterToken(roomId) } },
+  ),
+  voteAnon: (roomId: string, targetMemberId: string) => request<ResultsView>(
+    `/api/rooms/${encodeURIComponent(roomId)}/votes`,
+    { method: 'POST', headers: { 'x-voter-token': voterToken(roomId) }, body: JSON.stringify({ targetMemberId }) },
+  ),
 };
 
 export function roomWebSocketUrl(): string {
