@@ -111,8 +111,10 @@ export function DraftMatrix({ room, revealHistory, concealReveal, vote }: {
               <th key={member.id} scope="col" data-own={own ? 'true' : undefined} data-rank={rank?.rank} aria-label={`${member.name}のチーム`}>
                 {rank && (
                   <span className="draft-matrix__rank">
-                    {rank.rank <= 3 && <img className="draft-matrix__medal" src={`/ranking0${rank.rank}.svg`} alt="" width={46} height={56} />}
-                    <span>{rank.rank}位<small>{rank.count}票</small></span>
+                    {rank.rank <= 3
+                      ? <img className="draft-matrix__medal" src={`/ranking0${rank.rank}.svg`} alt={`${rank.rank}位`} width={46} height={56} />
+                      : <span className="draft-matrix__place">{rank.rank}位</span>}
+                    <small>{rank.count}票</small>
                   </span>
                 )}
                 {onVote ? (

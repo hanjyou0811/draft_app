@@ -386,8 +386,10 @@
 .draft-matrix__rank { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 6px; font-size: 15px; font-weight: 900; }
 .draft-matrix__medal { display: block; width: 46px; height: auto; }
 .draft-matrix thead th[data-rank="1"] .draft-matrix__medal { width: 58px; }
+/* 4th place and below sit in the same slot as the medals; the top padding skips the ribbon. */
+.draft-matrix__place { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 46px; height: 56px; padding-top: 18px; font-size: 18px; font-weight: 900; line-height: 1; white-space: nowrap; }
 .draft-matrix thead th[data-rank] { vertical-align: bottom; }
-.draft-matrix__rank small { margin-left: 6px; color: #5d5a54; font-size: 12px; font-weight: 700; }
+.draft-matrix__rank small { color: #5d5a54; font-size: 12px; font-weight: 700; }
 .draft-matrix thead th[data-rank="1"] .draft-matrix__team { background: #ffd84d; box-shadow: 3px 3px 0 #171717; }
 /* The subset display font lacks these glyphs (#45); keep each label in one consistent face. */
 .draft-board__heading .results-heading__voting, .results-heading__close { font-family: "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-weight: 900; }
