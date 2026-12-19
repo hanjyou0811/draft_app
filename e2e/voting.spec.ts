@@ -85,11 +85,15 @@ test('ドラフト後に参加者と公開閲覧者がプレイヤー名を押�
   for (const page of [host, guest, viewer]) {
     await expect(page.getByRole('heading', { name: 'ドラフト完了', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /に投票$/u })).toHaveCount(0);
-    const winner = page.getByRole('columnheader', { name: '主催のチーム', exact: true });
-    await expect(winner).toContainText('1位');
+    // Medals stand in for the rank text, so the rank is read from their alt text.
+    const columns = page.getByRole('columnheader');
+    const winner = columns.first();
+    await expect(winner).toHaveAccessibleName('主催のチーム');
+    await expect(winner.getByRole('img', { name: '1位', exact: true })).toBeVisible();
     await expect(winner).toContainText('2票');
-    const runnerUp = page.getByRole('columnheader', { name: '参加者のチーム', exact: true });
-    await expect(runnerUp).toContainText('2位');
+    const runnerUp = columns.nth(1);
+    await expect(runnerUp).toHaveAccessibleName('参加者のチーム');
+    await expect(runnerUp.getByRole('img', { name: '2位', exact: true })).toBeVisible();
     await expect(runnerUp).toContainText('1票');
   }
 });
