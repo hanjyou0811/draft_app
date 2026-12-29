@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build-storybook": "storybook build",
     "dev": "tsx scripts/dev.ts",
     "dev:client": "vite",
     "dev:server": "tsx watch server/index.ts",
     "test:e2e": "playwright test",
     "start": "tsx server/index.ts",
+    "storybook": "storybook dev -p 6006 --host 127.0.0.1",
     "test": "tsx --test domain/*.test.ts server/*.test.ts",
     "test:server": "tsx --test server/*.test.ts",
     "typecheck": "tsc --noEmit"
@@ -21,11 +23,13 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@storybook/react-vite": "11.1.2",
     "@types/node": "22.20.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
     "@types/ws": "8.18.1",
     "@vitejs/plugin-react": "6.1.1",
+    "storybook": "11.1.2",
     "tsx": "4.23.13",
     "typescript": "7.0.2",
     "vite": "8.2.2"
