@@ -128,6 +128,7 @@ export interface ResultsView {
     readonly isHost: boolean;
     readonly picks: readonly string[];
   }[];
+  readonly history: readonly Outcome[];
   readonly totalVotes: number;
   readonly ownVote?: string;
   readonly voteCounts?: readonly VoteCount[];

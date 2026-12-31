@@ -48,6 +48,18 @@ async function vote(page: Page, teamName: string): Promise<void> {
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
+async function expectPickHistory(page: Page, playerName: string, candidate: string): Promise<void> {
+  await page.getByRole('button', { name: `${playerName}の第1巡の指名履歴、${candidate}`, exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: `${playerName}の指名履歴（第1巡）`, exact: true });
+  const attempts = dialog.getByRole('listitem');
+  await expect(attempts).toHaveCount(1);
+  await expect(attempts).toContainText('初回指名');
+  await expect(attempts).toContainText(candidate);
+  await expect(attempts).toContainText('獲得');
+  await dialog.getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
 test('ドラフト後に参加者と公開閲覧者がプレイヤー名を押して投票し、主催者が締め切ると順位が出る', async ({ page: host, browser }) => {
   await createRoom(host);
   const inviteUrl = await invite(host);
@@ -67,6 +79,7 @@ test('ドラフト後に参加者と公開閲覧者がプレイヤー名を押�
   await viewer.goto(host.url());
   await expect(viewer.getByRole('heading', { name: '投票', exact: true })).toBeVisible();
   await expect(viewer.getByText('青木', { exact: true })).toBeVisible();
+  await expectPickHistory(viewer, '主催', '青木');
 
   // Participants cannot vote for their own team; only the host can close voting.
   await expect(host.getByText('自分のチームには投票できません')).toBeVisible();
@@ -95,5 +108,6 @@ test('ドラフト後に参加者と公開閲覧者がプレイヤー名を押�
     await expect(runnerUp).toHaveAccessibleName('参加者のチーム');
     await expect(runnerUp.getByRole('img', { name: '2位', exact: true })).toBeVisible();
     await expect(runnerUp).toContainText('1票');
+    await expectPickHistory(page, '参加者', '伊藤');
   }
 });

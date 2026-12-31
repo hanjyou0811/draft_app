@@ -479,6 +479,10 @@ export function toResultsView(room: Room, voterId?: string): ResultsView {
       isHost: member.isHost,
       picks: [...member.picks],
     })),
+    history: room.history.map((outcome) => ({
+      ...outcome,
+      memberIds: [...outcome.memberIds],
+    })),
     totalVotes: room.votes.length,
     ...voteView(room, voterId),
   };
