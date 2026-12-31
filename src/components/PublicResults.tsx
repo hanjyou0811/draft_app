@@ -51,7 +51,7 @@ export function PublicResults({ roomId }: { readonly roomId: string }) {
     teamSize: results.teamSize,
     candidates: results.candidates,
     members: results.members,
-    history: [],
+    history: results.history,
   };
 
   return (

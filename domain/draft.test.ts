@@ -331,6 +331,20 @@ describe('voting', () => {
       error instanceof DomainError && error.code === 'ROOM_NOT_VOTING');
   });
 
+  test('public results include the full pick history, including lost lotteries', () => {
+    let room = startRoom(fixtureRoom(['A', 'B']), 'host');
+    room = submitPick(room, 'host', 'candidate-1', key(1, 1), () => 0);
+    room = submitPick(room, 'guest-1', 'candidate-1', key(1, 1), () => 0);
+    room = submitPick(room, 'guest-1', 'candidate-2', key(1, 2), () => 0);
+
+    const expected = [
+      { round: 1, attempt: 1, candidateId: 'candidate-1', memberIds: ['host', 'guest-1'], winnerId: 'host' },
+      { round: 1, attempt: 2, candidateId: 'candidate-2', memberIds: ['guest-1'], winnerId: 'guest-1' },
+    ];
+    assert.deepEqual(toResultsView(room).history, expected);
+    assert.deepEqual(toResultsView(closeVoting(room, 'host')).history, expected);
+  });
+
   test('public results are unavailable before voting opens', () => {
     const drafting = startRoom(fixtureRoom(['A', 'B']), 'host');
     assert.throws(() => toResultsView(drafting), (error: unknown) =>
